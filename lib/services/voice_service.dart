@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
@@ -38,24 +39,10 @@ class VoiceService extends ChangeNotifier {
   /// Normalised 0..1 microphone level for the animated orb.
   double get level => _level;
 
+  /// Sets up both speech output and recognition. Recognition may show a
+  /// permission prompt, so call this from the foreground.
   Future<bool> init() async {
-    if (!_ttsReady) {
-      try {
-        await _tts.setSharedInstance(true);
-        await _configureAudio();
-        await _tts.awaitSpeakCompletion(true);
-        await _tts.setVolume(1.0);
-        await _tts.setSpeechRate(0.5);
-        await _tts.setLanguage('en-US');
-        _tts.setStartHandler(() => _setSpeaking(true));
-        _tts.setCompletionHandler(() => _setSpeaking(false));
-        _tts.setCancelHandler(() => _setSpeaking(false));
-        _tts.setErrorHandler((_) => _setSpeaking(false));
-        _ttsReady = true;
-      } catch (_) {
-        _ttsReady = false;
-      }
-    }
+    await _initTts();
     if (!_sttReady) {
       try {
         _sttReady = await _stt.initialize(
@@ -70,6 +57,28 @@ class VoiceService extends ChangeNotifier {
     return _sttReady;
   }
 
+  /// Speech output only: no microphone or permission prompt, so it is safe
+  /// from the background (hazard alerts with the phone locked).
+  Future<void> _initTts() async {
+    if (!_ttsReady) {
+      try {
+        // The synthesizer uses the app's audio session, which speak()
+        // activates for each prompt and releases afterwards.
+        await _tts.awaitSpeakCompletion(true);
+        await _tts.setVolume(1.0);
+        await _tts.setSpeechRate(0.5);
+        await _tts.setLanguage('en-US');
+        _tts.setStartHandler(() => _setSpeaking(true));
+        _tts.setCompletionHandler(() => _setSpeaking(false));
+        _tts.setCancelHandler(() => _setSpeaking(false));
+        _tts.setErrorHandler((_) => _setSpeaking(false));
+        _ttsReady = true;
+      } catch (_) {
+        _ttsReady = false;
+      }
+    }
+  }
+
   // Speak at full media volume. The `playback` category matters: with
   // `playAndRecord`, iOS sends speech over the Bluetooth hands-free (phone
   // call) channel in a car, and through the quiet "measurement" mode the
@@ -77,8 +86,22 @@ class VoiceService extends ChangeNotifier {
   // low. Playback goes over A2DP / CarPlay / the loudspeaker like music,
   // and `voicePrompt` makes CarPlay treat it as a navigation prompt. The
   // recogniser switches to `playAndRecord` itself only while listening.
+  //
+  // The session is activated natively before every prompt
+  // (VoicePromptSession in ios/Runner/ClearRoadsNative.swift). Relying on
+  // the TTS engine to activate it fails in the background, which is where
+  // hazard alerts are spoken.
+  static const _audio = MethodChannel('clear_roads/audio');
+
   Future<void> _configureAudio() async {
     if (defaultTargetPlatform != TargetPlatform.iOS) return;
+    try {
+      if (await _audio.invokeMethod<bool>('beginPrompt') == true) return;
+    } on MissingPluginException {
+      // Fall through to the plugin's own session handling.
+    } on PlatformException {
+      // Same.
+    }
     await _tts.setIosAudioCategory(
       IosTextToSpeechAudioCategory.playback,
       const [
@@ -96,6 +119,7 @@ class VoiceService extends ChangeNotifier {
   }
 
   Future<void> speak(String text) async {
+    await _initTts();
     if (!_ttsReady) return;
     await stopListening();
     try {
@@ -107,6 +131,18 @@ class VoiceService extends ChangeNotifier {
       // Speech is a convenience; never block the flow on it.
     } finally {
       _setSpeaking(false);
+      if (!_listening) unawaited(_endPrompt());
+    }
+  }
+
+  Future<void> _endPrompt() async {
+    if (defaultTargetPlatform != TargetPlatform.iOS) return;
+    try {
+      await _audio.invokeMethod<void>('endPrompt');
+    } on MissingPluginException {
+      // Not on iOS.
+    } on PlatformException {
+      // Ignore.
     }
   }
 

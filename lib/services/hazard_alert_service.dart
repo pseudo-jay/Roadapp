@@ -51,6 +51,7 @@ class HazardAlertService extends ChangeNotifier {
   Timer? _heartbeat;
   bool _foreground = true;
   DateTime? _readyUntil;
+  bool _notificationsAsked = false;
 
   /// How far around the car "Hazard watch" counts reports (5 miles).
   static const watchRadiusMeters = 8047.0;
@@ -176,7 +177,9 @@ class HazardAlertService extends ChangeNotifier {
       _startDistance = next.distanceMeters.clamp(1, double.infinity);
       HapticFeedback.heavyImpact();
       if (settings.voicePrompts && !voice.inConversation) {
-        unawaited(voice.init().then((_) => voice.speak(next.spoken)));
+        // speak() needs no microphone, so this also works in the
+        // background with the phone locked.
+        unawaited(voice.speak(next.spoken));
       }
     }
   }
@@ -299,6 +302,15 @@ class HazardAlertService extends ChangeNotifier {
   /// the visible text changed, and while just watching at most every 20 s,
   /// to stay inside iOS's update budget.
   void _sync({bool heartbeat = false}) {
+    // Ask for notification permission once, while in front: the prompt
+    // can't appear from the background, where the fallback is posted.
+    if (!_notificationsAsked &&
+        _foreground &&
+        settings.onboarded &&
+        settings.hazardAlerts) {
+      _notificationsAsked = true;
+      unawaited(liveActivity.requestNotifications());
+    }
     final now = DateTime.now();
     final next = _desired(now);
     if (next == null) {
@@ -329,9 +341,21 @@ class HazardAlertService extends ChangeNotifier {
     _sync();
     notifyListeners();
     _questionTimer?.cancel();
-    _questionTimer = Timer(const Duration(seconds: 15), () => answer(null));
+    // In the background the driver can only answer on the Live Activity
+    // (iOS won't start the microphone there), so give it longer.
+    _questionTimer = Timer(
+      _foreground ? const Duration(seconds: 15) : const Duration(minutes: 2),
+      () => answer(null),
+    );
 
     if (!settings.voicePrompts || voice.inConversation) return;
+    if (!_foreground) {
+      await voice.speak(
+        'You passed the ${r.hazard.spoken}. When you are stopped, you can '
+        'tell us if it is still there.',
+      );
+      return;
+    }
     final ready = await voice.init();
     if (!ready || _question?.id != r.id) return;
     await voice.speak('Was the ${r.hazard.spoken} still there? Say yes or no.');

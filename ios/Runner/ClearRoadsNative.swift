@@ -1,3 +1,4 @@
+import AVFoundation
 import ActivityKit
 import CoreMotion
 import Flutter
@@ -128,14 +129,25 @@ final class ClearRoadsNativePlugin: NSObject, FlutterPlugin, FlutterStreamHandle
 /// notification is shown instead.
 final class HazardLiveActivityController: NSObject {
   private let channel: FlutterMethodChannel
+  private let audioChannel: FlutterMethodChannel
   private var observer: NSObjectProtocol?
   private var notifiedReportId: String?
 
   init(messenger: FlutterBinaryMessenger) {
     channel = FlutterMethodChannel(name: "clear_roads/live_activity", binaryMessenger: messenger)
+    audioChannel = FlutterMethodChannel(name: "clear_roads/audio", binaryMessenger: messenger)
     super.init()
     channel.setMethodCallHandler { [weak self] call, result in
       self?.handle(call, result: result)
+    }
+    audioChannel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "beginPrompt": result(VoicePromptSession.begin())
+      case "endPrompt":
+        VoicePromptSession.end()
+        result(nil)
+      default: result(FlutterMethodNotImplemented)
+      }
     }
     observer = NotificationCenter.default.addObserver(
       forName: HazardAnswerInbox.didEnqueue, object: nil, queue: .main
@@ -165,6 +177,14 @@ final class HazardLiveActivityController: NSObject {
       result(nil)
     case "takeAnswers":
       result(HazardAnswerInbox.drain())
+    case "requestNotifications":
+      // Must be asked while the app is in front: the prompt cannot appear
+      // from the background, where the fallback notification is posted.
+      var options: UNAuthorizationOptions = [.alert, .sound]
+      if #available(iOS 15.0, *) { options.insert(.timeSensitive) }
+      UNUserNotificationCenter.current().requestAuthorization(options: options) { granted, _ in
+        DispatchQueue.main.async { result(granted) }
+      }
     default:
       result(FlutterMethodNotImplemented)
     }
@@ -275,5 +295,32 @@ final class HazardLiveActivityController: NSObject {
       if #available(iOS 15.0, *) { content.interruptionLevel = .timeSensitive }
       center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
     }
+  }
+}
+
+
+/// The audio session for spoken hazard prompts. Activated explicitly before
+/// every prompt so speech also plays while the app is in the background
+/// (phone locked, Maps in front), the way navigation apps speak: `playback`
+/// + `voicePrompt`, ducking music and pausing podcasts, at media volume.
+/// Requires the `audio` background mode (Info.plist).
+enum VoicePromptSession {
+  static func begin() -> Bool {
+    let session = AVAudioSession.sharedInstance()
+    do {
+      try session.setCategory(
+        .playback,
+        mode: .voicePrompt,
+        options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
+      try session.setActive(true)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  /// Let music come back to full volume.
+  static func end() {
+    try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
   }
 }

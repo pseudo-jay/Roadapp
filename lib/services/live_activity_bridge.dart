@@ -76,6 +76,8 @@ class LiveActivityBridge {
 
   Future<void> end() => _call('end');
 
+  Future<void> requestNotifications() => _call('requestNotifications');
+
   Future<void> drainAnswers() async {
     try {
       final list =
