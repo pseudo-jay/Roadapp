@@ -201,6 +201,17 @@ class HazardAlertEngine {
     return '${(meters / 1609.34).toStringAsFixed(1)} mi';
   }
 
+  /// Coarse distance for the watching state, so it changes rarely:
+  /// "< 0.5 mi", "1.5 mi", "4 mi".
+  static String roughDistance(double meters) {
+    final miles = meters / 1609.34;
+    if (miles < 0.5) return '< 0.5 mi';
+    final half = (miles * 2).round() / 2;
+    return half == half.roundToDouble()
+        ? '${half.toInt()} mi'
+        : '${half.toStringAsFixed(1)} mi';
+  }
+
   static String describeAgo(Duration d) {
     if (d.inMinutes < 1) return 'just now';
     if (d.inMinutes < 60) return '${d.inMinutes}m ago';

@@ -157,11 +157,8 @@ final class HazardLiveActivityController: NSObject {
       } else {
         result(false)
       }
-    case "start":
-      start(args)
-      result(nil)
-    case "update":
-      update(args)
+    case "show":
+      show(args)
       result(nil)
     case "end":
       end()
@@ -176,49 +173,73 @@ final class HazardLiveActivityController: NSObject {
   @available(iOS 16.2, *)
   private func state(_ a: [String: Any]) -> HazardActivityAttributes.ContentState {
     HazardActivityAttributes.ContentState(
-      phase: a["phase"] as? String ?? "ahead",
-      title: a["title"] as? String ?? "Hazard ahead",
+      phase: a["phase"] as? String ?? "watching",
+      reportId: a["reportId"] as? String ?? "",
+      hazard: a["hazard"] as? String ?? "watch",
+      title: a["title"] as? String ?? "Hazard watch",
       distanceText: a["distanceText"] as? String ?? "",
       detail: a["detail"] as? String ?? "",
       progress: (a["progress"] as? NSNumber)?.doubleValue ?? 0
     )
   }
 
-  private func start(_ a: [String: Any]) {
-    let reportId = a["reportId"] as? String ?? UUID().uuidString
-    if #available(iOS 16.2, *), ActivityAuthorizationInfo().areActivitiesEnabled {
-      let attrs = HazardActivityAttributes(reportId: reportId, hazard: a["hazard"] as? String ?? "other")
-      let content = ActivityContent(
-        state: state(a),
-        staleDate: Date().addingTimeInterval(5 * 60),
-        relevanceScore: 100
-      )
+  /// Start the drive's Live Activity, or update the running one. A new
+  /// hazard ahead, or the "still there?" question, comes with an alert:
+  /// sound, and the Dynamic Island expands for a moment (on the Lock Screen
+  /// the activity lights up the screen).
+  private func show(_ a: [String: Any]) {
+    let phase = a["phase"] as? String ?? "watching"
+    guard #available(iOS 16.2, *), ActivityAuthorizationInfo().areActivitiesEnabled else {
+      notifyIfNew(phase: phase, a)
+      return
+    }
+    let s = state(a)
+    let content = ActivityContent(
+      state: s,
+      // Shows "Paused" if the app stops updating (e.g. it was closed).
+      staleDate: Date().addingTimeInterval(10 * 60),
+      relevanceScore: s.isWatching ? 50 : 100
+    )
+    let running = Activity<HazardActivityAttributes>.activities
+      .first { $0.activityState == .active }
+    if let activity = running {
+      let before = activity.content.state
+      let escalates = !s.isWatching && (s.phase != before.phase || s.reportId != before.reportId)
+      let alert: AlertConfiguration? = escalates
+        ? AlertConfiguration(
+          title: "\(s.title)",
+          body: s.isQuestion ? "Tap Still there or Gone" : "\(s.distanceText) · \(s.detail)",
+          sound: .default)
+        : nil
+      Task { await activity.update(content, alertConfiguration: alert) }
+    } else {
       Task {
         await Self.endAll()
-        _ = try? Activity.request(attributes: attrs, content: content, pushType: nil)
+        do {
+          _ = try Activity.request(
+            attributes: HazardActivityAttributes(driveId: UUID().uuidString),
+            content: content,
+            pushType: nil)
+        } catch {
+          // iOS only allows starting an activity from the foreground. If
+          // a hazard fires while backgrounded with no activity running,
+          // fall back to a time-sensitive notification.
+          await MainActor.run { self.notifyIfNew(phase: phase, a) }
+        }
       }
-    } else {
-      notify(id: reportId, a)
     }
   }
 
-  private func update(_ a: [String: Any]) {
-    if #available(iOS 16.2, *), let activity = Activity<HazardActivityAttributes>.activities.first {
-      let s = state(a)
-      // Alert again (sound/haptic + expanded Dynamic Island) when the
-      // activity switches to the "still there?" question.
-      let alert: AlertConfiguration? = s.isQuestion && !activity.content.state.isQuestion
-        ? AlertConfiguration(title: "\(s.title)", body: "Tap Still there or Gone", sound: .default)
-        : nil
-      Task {
-        await activity.update(
-          ActivityContent(state: s, staleDate: Date().addingTimeInterval(5 * 60)),
-          alertConfiguration: alert
-        )
-      }
-    } else if (a["phase"] as? String) == "question", let id = notifiedReportId {
-      notify(id: id, a)
-    }
+  private var lastNotified: String?
+
+  /// Notification fallback for alerts and questions only, once each.
+  private func notifyIfNew(phase: String, _ a: [String: Any]) {
+    guard phase != "watching" else { return }
+    let id = a["reportId"] as? String ?? UUID().uuidString
+    let key = "\(id)|\(phase)"
+    guard key != lastNotified else { return }
+    lastNotified = key
+    notify(id: id, a)
   }
 
   private func end() {
@@ -229,6 +250,7 @@ final class HazardLiveActivityController: NSObject {
       UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [id])
       notifiedReportId = nil
     }
+    lastNotified = nil
   }
 
   @available(iOS 16.2, *)

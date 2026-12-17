@@ -18,9 +18,16 @@ import 'voice_service.dart';
 /// After the driver passes one, asks "Is it still there?" so the crowd can
 /// confirm or clear it.
 ///
-/// Alerts are shown outside the app, as an iOS Live Activity on the Lock
-/// Screen and Dynamic Island, so they work with the phone locked or another
-/// app (Maps, CarPlay audio) in front.
+/// Everything is shown outside the app, in one iOS Live Activity per drive
+/// (Lock Screen + Dynamic Island) that moves between three phases:
+///
+///   watching  "Hazard watch · 2 nearby"   compact, all drive long
+///   ahead     "Dead deer ahead · 800 ft"  expands the island with a sound
+///   question  "Was the deer still there?" Yes / Gone buttons
+///
+/// iOS only lets an app *start* a Live Activity while it is in the
+/// foreground, so the watching activity is started while the app is open
+/// and alerts that fire later (phone locked, Maps in front) update it.
 class HazardAlertService extends ChangeNotifier {
   HazardAlertService({
     required this.feed,
@@ -39,7 +46,18 @@ class HazardAlertService extends ChangeNotifier {
   final LiveActivityBridge liveActivity;
   StreamSubscription<(String, bool)>? _answerSub;
   HazardActivityState? _shown;
+  DateTime? _shownAt;
   double _startDistance = 1;
+  Timer? _heartbeat;
+  bool _foreground = true;
+  DateTime? _readyUntil;
+
+  /// How far around the car "Hazard watch" counts reports (5 miles).
+  static const watchRadiusMeters = 8047.0;
+
+  /// After the app goes to the background while parked, keep the watching
+  /// activity this long so a drive that starts soon still gets alerts.
+  static const readyGrace = Duration(minutes: 15);
 
   StreamSubscription<Position>? _gpsSub;
   final Map<String, DateTime> _alertedAt = {};
@@ -66,6 +84,14 @@ class HazardAlertService extends ChangeNotifier {
       if (_question?.id == reportId) unawaited(answer(stillThere));
     });
     unawaited(liveActivity.drainAnswers());
+    driving.addListener(_sync);
+    settings.addListener(_sync);
+    // Refresh the activity's stale date and let the "ready" grace expire.
+    _heartbeat ??= Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => _sync(heartbeat: true),
+    );
+    _sync();
     _gpsSub ??= driving.positions.listen((p) {
       if (demoDriving) return; // Simulated fixes take over during a demo.
       onFix(
@@ -82,6 +108,19 @@ class HazardAlertService extends ChangeNotifier {
 
   /// Process one position update. Public for the demo drive and tests.
   void onFix(VehicleFix fix) {
+    _onFix(fix);
+    _sync();
+  }
+
+  /// Called from the app's lifecycle observer.
+  void setForeground(bool foreground) {
+    _foreground = foreground;
+    _readyUntil = foreground ? null : DateTime.now().add(readyGrace);
+    if (foreground) unawaited(liveActivity.drainAnswers());
+    _sync();
+  }
+
+  void _onFix(VehicleFix fix) {
     _lastFix = fix;
     if (!settings.hazardAlerts) {
       if (_current != null) _setCurrent(null);
@@ -111,7 +150,6 @@ class HazardAlertService extends ChangeNotifier {
             r.longitude!,
           ),
         );
-        _showAhead(fix.at);
         notifyListeners();
         return;
       }
@@ -136,8 +174,6 @@ class HazardAlertService extends ChangeNotifier {
       _alertedAt[next.report.id] = fix.at;
       _setCurrent(next, at: fix.at);
       _startDistance = next.distanceMeters.clamp(1, double.infinity);
-      _shown = null;
-      _showAhead(fix.at, startNew: true);
       HapticFeedback.heavyImpact();
       if (settings.voicePrompts && !voice.inConversation) {
         unawaited(voice.init().then((_) => voice.speak(next.spoken)));
@@ -148,62 +184,149 @@ class HazardAlertService extends ChangeNotifier {
   void _setCurrent(HazardAhead? a, {DateTime? at}) {
     _current = a;
     _currentSince = at;
-    if (a == null && _question == null) _endActivity();
+    _sync();
     notifyListeners();
   }
 
   void dismissCurrent() => _setCurrent(null);
 
-  /// Push the current hazard to the Lock Screen / Dynamic Island. Updates
-  /// are skipped unless the visible text changes, to stay well inside
-  /// iOS's Live Activity update budget.
-  void _showAhead(DateTime now, {bool startNew = false}) {
+  // ------------------------------------------------------- Live Activity
+
+  bool get _watching {
+    if (!settings.hazardAlerts) return false;
+    if (driving.isDriving || demoDriving || _foreground) return true;
+    final until = _readyUntil;
+    return until != null && DateTime.now().isBefore(until);
+  }
+
+  /// What the Live Activity should show right now; null = nothing.
+  HazardActivityState? _desired(DateTime now) {
+    if (!settings.hazardAlerts) return null;
     final a = _current;
-    if (a == null) return;
-    final state = HazardActivityState(
-      phase: 'ahead',
-      title: '${a.title} ahead',
-      distanceText: HazardAlertEngine.shortDistance(a.distanceMeters),
-      detail: a.detailAt(now),
-      progress: 1 - a.distanceMeters / _startDistance,
-    );
-    if (!startNew && state == _shown) return;
-    _shown = state;
-    unawaited(
-      startNew
-          ? liveActivity.start(
-              reportId: a.report.id,
-              hazard: a.report.hazard.id,
-              state: state,
-            )
-          : liveActivity.update(state),
+    if (a != null) {
+      return HazardActivityState(
+        phase: 'ahead',
+        reportId: a.report.id,
+        hazard: a.report.hazard.id,
+        title: '${a.title} ahead',
+        distanceText: HazardAlertEngine.shortDistance(a.distanceMeters),
+        detail: a.detailAt(now),
+        progress: 1 - a.distanceMeters / _startDistance,
+      );
+    }
+    final q = _question;
+    if (q != null) {
+      return HazardActivityState(
+        phase: 'question',
+        reportId: q.id,
+        hazard: q.hazard.id,
+        title: 'Was the ${q.hazard.spoken} still there?',
+        distanceText: 'Just passed',
+        detail: 'Tap or say yes or no',
+        progress: 1,
+      );
+    }
+    if (!_watching) return null;
+    final fix = _lastFix;
+    return watchingState(
+      driving: driving.isDriving || demoDriving,
+      fix: fix,
+      nearby: fix == null
+          ? const []
+          : feed.nearby(
+              fix.latitude,
+              fix.longitude,
+              radiusMeters: watchRadiusMeters,
+            ),
+      now: now,
     );
   }
 
-  void _endActivity() {
-    if (_shown == null) return;
-    _shown = null;
-    unawaited(liveActivity.end());
+  /// The quiet, drive-long "Hazard watch" state. Pure for tests.
+  static HazardActivityState watchingState({
+    required bool driving,
+    required VehicleFix? fix,
+    required Iterable<Report> nearby,
+    required DateTime now,
+  }) {
+    Report? nearest;
+    var best = double.infinity;
+    var count = 0;
+    if (fix != null) {
+      for (final r in nearby) {
+        if (!HazardAlertEngine.isActive(r, now)) continue;
+        final d = TriageEngine.distanceMeters(
+          fix.latitude,
+          fix.longitude,
+          r.latitude!,
+          r.longitude!,
+        );
+        if (d > watchRadiusMeters) continue;
+        count++;
+        if (d < best) {
+          best = d;
+          nearest = r;
+        }
+      }
+    }
+    final String detail;
+    if (!driving) {
+      detail = 'Alerts start when you drive';
+    } else if (fix == null) {
+      detail = 'Waiting for GPS';
+    } else if (nearest == null) {
+      detail = 'No reports within 5 mi';
+    } else {
+      final name = HazardAhead(report: nearest, distanceMeters: best).title;
+      detail = 'Nearest: $name · ${HazardAlertEngine.roughDistance(best)}';
+    }
+    return HazardActivityState(
+      phase: 'watching',
+      reportId: '',
+      hazard: nearest?.hazard.id ?? 'watch',
+      title: 'Hazard watch',
+      distanceText: !driving
+          ? 'Ready'
+          : count == 0
+          ? 'Clear'
+          : '$count nearby',
+      detail: detail,
+      progress: 0,
+    );
+  }
+
+  /// Bring the Live Activity in line with [_desired]. Sends nothing unless
+  /// the visible text changed, and while just watching at most every 20 s,
+  /// to stay inside iOS's update budget.
+  void _sync({bool heartbeat = false}) {
+    final now = DateTime.now();
+    final next = _desired(now);
+    if (next == null) {
+      if (_shown != null) {
+        _shown = null;
+        unawaited(liveActivity.end());
+      }
+      return;
+    }
+    final changed = next != _shown;
+    final quietWatching =
+        next.phase == 'watching' &&
+        _shown?.phase == 'watching' &&
+        now.difference(_shownAt!) < const Duration(seconds: 20);
+    final due =
+        heartbeat &&
+        _shownAt != null &&
+        now.difference(_shownAt!) >= const Duration(minutes: 4);
+    if (!due && (!changed || quietWatching)) return;
+    _shown = next;
+    _shownAt = now;
+    unawaited(liveActivity.show(next));
   }
 
   Future<void> _askStillThere(Report r) async {
     _question = r;
     // Same Live Activity, now asking: tap Yes / Gone on the Lock Screen.
-    final state = HazardActivityState(
-      phase: 'question',
-      title: 'Was the ${r.hazard.spoken} still there?',
-      distanceText: 'Just passed',
-      detail: 'Tap or say yes or no',
-      progress: 1,
-    );
-    if (_shown == null) {
-      unawaited(
-        liveActivity.start(reportId: r.id, hazard: r.hazard.id, state: state),
-      );
-    } else {
-      unawaited(liveActivity.update(state));
-    }
-    _shown = state;
+    _sync();
     notifyListeners();
     _questionTimer?.cancel();
     _questionTimer = Timer(const Duration(seconds: 15), () => answer(null));
@@ -225,7 +348,7 @@ class HazardAlertService extends ChangeNotifier {
     if (r == null) return;
     _question = null;
     _questionTimer?.cancel();
-    if (_current == null) _endActivity();
+    _sync();
     notifyListeners();
     await voice.stopListening();
     if (stillThere == null) return;
@@ -339,6 +462,10 @@ class HazardAlertService extends ChangeNotifier {
   void dispose() {
     _gpsSub?.cancel();
     _answerSub?.cancel();
+    _heartbeat?.cancel();
+    driving.removeListener(_sync);
+    settings.removeListener(_sync);
+    unawaited(liveActivity.end());
     liveActivity.dispose();
     _demoTimer?.cancel();
     _questionTimer?.cancel();

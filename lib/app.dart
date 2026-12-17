@@ -83,10 +83,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       context.read<SiriBridge>().drain();
-      // Answers tapped on the Lock Screen Live Activity while backgrounded.
-      context.read<HazardAlertService>().liveActivity.drainAnswers();
+      // Also drains answers tapped on the Live Activity while backgrounded.
+      context.read<HazardAlertService>().setForeground(true);
       final driving = context.read<DrivingMonitor>();
       if (driving.locationDenied) driving.retryLocation();
+    } else if (state == AppLifecycleState.paused) {
+      context.read<HazardAlertService>().setForeground(false);
     }
   }
 

@@ -165,6 +165,8 @@ void main() {
   test('Live Activity updates only when the visible text changes', () {
     const a = HazardActivityState(
       phase: 'ahead',
+      reportId: 'd',
+      hazard: 'deadAnimal',
       title: 'Dead deer ahead',
       distanceText: '800 ft',
       detail: '',
@@ -172,6 +174,8 @@ void main() {
     );
     const nudged = HazardActivityState(
       phase: 'ahead',
+      reportId: 'd',
+      hazard: 'deadAnimal',
       title: 'Dead deer ahead',
       distanceText: '800 ft',
       detail: '',
@@ -179,6 +183,8 @@ void main() {
     );
     const closer = HazardActivityState(
       phase: 'ahead',
+      reportId: 'd',
+      hazard: 'deadAnimal',
       title: 'Dead deer ahead',
       distanceText: '750 ft',
       detail: '',
@@ -186,5 +192,53 @@ void main() {
     );
     expect(a == nudged, isTrue);
     expect(a == closer, isFalse);
+  });
+
+  test('Hazard watch summarises reports around the car', () {
+    final fix = north();
+    final near = hazard(
+      'tree',
+      43.008,
+      -73.0,
+      type: HazardType.fallenTree,
+      age: const Duration(minutes: 5),
+    );
+    final far = hazard('far', 43.03, -73.0);
+    final old = hazard('old', 43.004, -73.0, age: const Duration(days: 3));
+    final behind = hazard('behind', 42.98, -73.0);
+
+    final w = HazardAlertService.watchingState(
+      driving: true,
+      fix: fix,
+      nearby: [near, far, old, behind],
+      now: now,
+    );
+    expect(w.phase, 'watching');
+    expect(w.distanceText, '3 nearby'); // the 3-day-old deer has expired
+    expect(w.detail, 'Nearest: Fallen tree · 0.5 mi');
+    expect(w.hazard, 'fallenTree');
+
+    final clear = HazardAlertService.watchingState(
+      driving: true,
+      fix: fix,
+      nearby: const [],
+      now: now,
+    );
+    expect(clear.distanceText, 'Clear');
+    expect(clear.hazard, 'watch');
+
+    final parked = HazardAlertService.watchingState(
+      driving: false,
+      fix: fix,
+      nearby: [near],
+      now: now,
+    );
+    expect(parked.distanceText, 'Ready');
+  });
+
+  test('rough distances change rarely', () {
+    expect(HazardAlertEngine.roughDistance(300), '< 0.5 mi');
+    expect(HazardAlertEngine.roughDistance(2400), '1.5 mi');
+    expect(HazardAlertEngine.roughDistance(6500), '4 mi');
   });
 }

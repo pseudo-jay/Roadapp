@@ -7,14 +7,22 @@ import 'package:flutter/services.dart';
 class HazardActivityState {
   const HazardActivityState({
     required this.phase,
+    required this.reportId,
+    required this.hazard,
     required this.title,
     required this.distanceText,
     required this.detail,
     required this.progress,
   });
 
-  /// "ahead" or "question".
+  /// "watching", "ahead" or "question".
   final String phase;
+
+  /// The report being alerted / asked about; empty while watching.
+  final String reportId;
+
+  /// HazardType.id, or "watch" while watching with nothing nearby.
+  final String hazard;
   final String title;
   final String distanceText;
   final String detail;
@@ -22,6 +30,8 @@ class HazardActivityState {
 
   Map<String, Object> toMap() => {
     'phase': phase,
+    'reportId': reportId,
+    'hazard': hazard,
     'title': title,
     'distanceText': distanceText,
     'detail': detail,
@@ -32,18 +42,23 @@ class HazardActivityState {
   bool operator ==(Object other) =>
       other is HazardActivityState &&
       other.phase == phase &&
+      other.reportId == reportId &&
+      other.hazard == hazard &&
       other.title == title &&
       other.distanceText == distanceText &&
       other.detail == detail &&
       (other.progress - progress).abs() < 0.05;
 
   @override
-  int get hashCode => Object.hash(phase, title, distanceText, detail);
+  int get hashCode =>
+      Object.hash(phase, reportId, hazard, title, distanceText, detail);
 }
 
-/// Hazard alerts as an iOS Live Activity (Lock Screen + Dynamic Island),
-/// via ios/Runner/ClearRoadsNative.swift. Falls back to a time-sensitive
-/// notification on the native side when Live Activities are turned off.
+/// Hazard watch and alerts as an iOS Live Activity (Lock Screen + Dynamic
+/// Island), via ios/Runner/ClearRoadsNative.swift. The native side starts
+/// the activity on the first [show], updates it after that (alerting with a
+/// sound when a hazard appears or the question is asked), and falls back to
+/// a time-sensitive notification when Live Activities are unavailable.
 class LiveActivityBridge {
   LiveActivityBridge() {
     _channel.setMethodCallHandler((call) async {
@@ -57,18 +72,7 @@ class LiveActivityBridge {
   /// (reportId, stillThere) from the Live Activity's buttons.
   Stream<(String, bool)> get answers => _answers.stream;
 
-  Future<void> start({
-    required String reportId,
-    required String hazard,
-    required HazardActivityState state,
-  }) => _call('start', {
-    'reportId': reportId,
-    'hazard': hazard,
-    ...state.toMap(),
-  });
-
-  Future<void> update(HazardActivityState state) =>
-      _call('update', state.toMap());
+  Future<void> show(HazardActivityState state) => _call('show', state.toMap());
 
   Future<void> end() => _call('end');
 
