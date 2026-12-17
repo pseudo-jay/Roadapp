@@ -33,7 +33,7 @@ class HazardAhead {
   final Report report;
   final double distanceMeters;
 
-  /// Short name for banners and speech, e.g. "Dead deer".
+  /// Short name for the Live Activity and speech, e.g. "Dead deer".
   String get title {
     final r = report;
     return switch (r.hazard) {
@@ -58,6 +58,18 @@ class HazardAhead {
       _ => ', ${r.blockage.spoken}',
     };
     return 'Caution. $title reported ${HazardAlertEngine.describeDistance(distanceMeters)} ahead$lane.';
+  }
+
+  /// Secondary line for the Live Activity, e.g. "Partly in a lane · 2h ago".
+  String detailAt(DateTime now) {
+    final r = report;
+    final seen = r.lastConfirmedAt ?? r.createdAt;
+    final ago = HazardAlertEngine.describeAgo(now.difference(seen));
+    final where = r.blockage == Blockage.unknown ? null : r.blockage.label;
+    final confirmed = r.confirmations > 0
+        ? '${r.confirmations} confirmed'
+        : null;
+    return [?where, 'reported $ago', ?confirmed].join(' · ');
   }
 }
 
@@ -177,6 +189,23 @@ class HazardAlertEngine {
   static double angleDiff(double a, double b) {
     final d = (a - b).abs() % 360;
     return d > 180 ? 360 - d : d;
+  }
+
+  /// Compact distance for the Lock Screen: "800 ft", "0.5 mi", "1.2 mi".
+  static String shortDistance(double meters) {
+    final feet = meters * 3.28084;
+    if (feet < 1000) {
+      final rounded = (feet / 50).round() * 50;
+      return '${rounded < 50 ? 50 : rounded} ft';
+    }
+    return '${(meters / 1609.34).toStringAsFixed(1)} mi';
+  }
+
+  static String describeAgo(Duration d) {
+    if (d.inMinutes < 1) return 'just now';
+    if (d.inMinutes < 60) return '${d.inMinutes}m ago';
+    if (d.inHours < 48) return '${d.inHours}h ago';
+    return '${d.inDays}d ago';
   }
 
   /// US-style distance for speech: "800 feet", "half a mile", "1.2 miles".

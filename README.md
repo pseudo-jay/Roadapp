@@ -13,8 +13,8 @@ Clear Roads is a Flutter iOS app for reporting road hazards by voice while drivi
 | **Driving mode** | When the app detects driving, the home screen switches to a dark, minimal layout. It has one large "Tap & speak" button and one-tap draft buttons for the three main hazards. |
 | **Submit gate** | Submitting, editing and adding photos are locked while you drive. They unlock once the car has been still for 45 s, or straight away when you start walking, so a red light doesn't unlock them. |
 | **Smart triage** | The app gives each report a priority score from 0 to 100 and explains every point. It also picks the jurisdiction (State DOT, County or Town, based on the road name), a recommended crew, equipment and a response target, and flags likely duplicates within 200 m. |
-| **Hazard-ahead alerts** | When another driver has reported a hazard on your route, the app says, for example, "Caution. Dead deer reported 800 feet ahead, partly blocking a lane." A red banner counts down the distance. An alert fires only for hazards **ahead**: within about 45 s at your current speed (400 m to 2 km) and within ±35° of your heading. Each hazard is announced once per 30 min, and reports expire by type (deer 24 h, tree 48 h, snow 12 h). |
-| **Crowd confirmation** | After you pass a hazard, the app asks "Was the fallen tree still there?" You answer yes or no by voice, or tap. A "yes" keeps the report alive; two "gone" answers resolve it. |
+| **Hazard-ahead alerts** | When another driver has reported a hazard on your route, the app says, for example, "Caution. Dead deer reported 800 feet ahead, partly blocking a lane." The alert appears as a **Live Activity** on the Lock Screen and in the Dynamic Island (not inside the app), counting down the distance; it works with the phone locked or with Maps in front. An alert fires only for hazards **ahead**: within about 45 s at your current speed (400 m to 2 km) and within ±35° of your heading. Each hazard is announced once per 30 min, and reports expire by type (deer 24 h, tree 48 h, snow 12 h). |
+| **Crowd confirmation** | After you pass a hazard, the app asks "Was the fallen tree still there?" You answer yes or no by voice, or with the **Yes / Gone** buttons on the Live Activity (iOS 17+), without unlocking the phone. A "yes" keeps the report alive; two "gone" answers resolve it. |
 | **Dashboard** | Community map (OpenStreetMap), My Reports (Drafts / Submitted), a status timeline, and a "Simulate agency update" button that steps a report through Submitted → Under review → Acknowledged → Crew on the way → Resolved for demos. |
 
 Hero demo: a dead deer partly in a lane on NY-50 scores **High** priority, is routed to **State DOT**, and gets a **carcass-removal crew with traffic cones and an arrow board**.
@@ -39,14 +39,21 @@ lib/
   screens/          home (stopped + driving mode), voice report, map, my reports, detail, settings
 ios/Runner/
   HazardIntents.swift      App Intents + AppShortcutsProvider (Siri phrases)
-  ClearRoadsNative.swift   CoreMotion activity stream + Siri request queue → Flutter channels
+  ClearRoadsNative.swift   CoreMotion activity stream + Siri request queue + Live Activity controller → Flutter channels
+ios/Shared/                compiled into both the app and the widget extension
+  HazardActivityAttributes.swift   Live Activity data model
+  HazardAnswerIntent.swift         Yes / Gone button intent (iOS 17)
+ios/HazardAlertWidget/
+  HazardAlertWidget.swift  Lock Screen + Dynamic Island UI for the hazard alert
 ```
+
+Hazard alerts live outside the app: Flutter drives an ActivityKit Live Activity through the `clear_roads/live_activity` channel. If Live Activities are off, the app posts a time-sensitive notification instead.
 
 How Siri reaches Flutter: the App Intent runs `perform()` in the app process and adds the request to a queue in `UserDefaults`. Flutter empties that queue on launch and on resume, and native code also notifies Flutter when a request arrives while the app is already running. This works on a cold launch too.
 
 ## Running
 
-Requires Xcode 15+, iOS 16+ and Flutter 3.38+.
+Requires Xcode 15+, iOS 16.2+ (Live Activities; the Yes/Gone buttons need iOS 17) and Flutter 3.38+. Make sure Settings → Clear Roads → Live Activities is on.
 
 ```bash
 flutter pub get

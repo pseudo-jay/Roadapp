@@ -3,6 +3,7 @@ import 'package:clear_roads/models/hazard.dart';
 import 'package:clear_roads/models/report.dart';
 import 'package:clear_roads/services/hazard_alert_engine.dart';
 import 'package:clear_roads/services/hazard_alert_service.dart';
+import 'package:clear_roads/services/live_activity_bridge.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final now = DateTime(2026, 12, 1, 8);
@@ -148,5 +149,42 @@ void main() {
       }
     }
     expect(alerted, ['seed-2', 'seed-1']);
+  });
+
+  test('Live Activity text is short enough for the Lock Screen', () {
+    expect(HazardAlertEngine.shortDistance(240), '800 ft');
+    expect(HazardAlertEngine.shortDistance(805), '0.5 mi');
+    expect(HazardAlertEngine.shortDistance(1931), '1.2 mi');
+    final a = HazardAhead(
+      report: hazard('d', 43.008, -73.0, age: const Duration(hours: 2)),
+      distanceMeters: 800,
+    );
+    expect(a.detailAt(now), '${Blockage.fullLane.label} · reported 2h ago');
+  });
+
+  test('Live Activity updates only when the visible text changes', () {
+    const a = HazardActivityState(
+      phase: 'ahead',
+      title: 'Dead deer ahead',
+      distanceText: '800 ft',
+      detail: '',
+      progress: 0.50,
+    );
+    const nudged = HazardActivityState(
+      phase: 'ahead',
+      title: 'Dead deer ahead',
+      distanceText: '800 ft',
+      detail: '',
+      progress: 0.52,
+    );
+    const closer = HazardActivityState(
+      phase: 'ahead',
+      title: 'Dead deer ahead',
+      distanceText: '750 ft',
+      detail: '',
+      progress: 0.55,
+    );
+    expect(a == nudged, isTrue);
+    expect(a == closer, isFalse);
   });
 }

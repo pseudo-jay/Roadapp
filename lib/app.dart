@@ -11,13 +11,13 @@ import 'screens/onboarding_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/voice_report_screen.dart';
 import 'services/driving_monitor.dart';
+import 'services/hazard_alert_service.dart';
 import 'services/report_store.dart';
 import 'services/settings_store.dart';
 import 'services/siri_bridge.dart';
 import 'services/voice_service.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
-import 'widgets/hazard_alert_banner.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
@@ -83,6 +83,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       context.read<SiriBridge>().drain();
+      // Answers tapped on the Lock Screen Live Activity while backgrounded.
+      context.read<HazardAlertService>().liveActivity.drainAnswers();
       final driving = context.read<DrivingMonitor>();
       if (driving.locationDenied) driving.retryLocation();
     }
@@ -181,12 +183,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          const HazardAlertBanner(),
-          Expanded(child: body),
-        ],
-      ),
+      body: body,
       bottomNavigationBar: Theme(
         data: drivingHome ? buildTheme(Brightness.dark) : theme,
         child: NavigationBar(

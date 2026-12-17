@@ -1,0 +1,2 @@
+// Shares the app version with the Runner target.
+#include? "../Flutter/Generated.xcconfig"

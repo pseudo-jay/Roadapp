@@ -8,6 +8,7 @@ import '../models/report.dart';
 import 'driving_monitor.dart';
 import 'hazard_alert_engine.dart';
 import 'hazard_feed.dart';
+import 'live_activity_bridge.dart';
 import 'settings_store.dart';
 import 'triage_engine.dart';
 import 'voice_service.dart';
@@ -16,20 +17,29 @@ import 'voice_service.dart';
 /// ahead ("Caution. Dead deer reported 800 feet ahead, blocking a lane.").
 /// After the driver passes one, asks "Is it still there?" so the crowd can
 /// confirm or clear it.
+///
+/// Alerts are shown outside the app, as an iOS Live Activity on the Lock
+/// Screen and Dynamic Island, so they work with the phone locked or another
+/// app (Maps, CarPlay audio) in front.
 class HazardAlertService extends ChangeNotifier {
   HazardAlertService({
     required this.feed,
     required this.driving,
     required this.voice,
     required this.settings,
+    LiveActivityBridge? liveActivity,
     this.engine = const HazardAlertEngine(),
-  });
+  }) : liveActivity = liveActivity ?? LiveActivityBridge();
 
   final HazardFeed feed;
   final DrivingMonitor driving;
   final VoiceService voice;
   final SettingsStore settings;
   final HazardAlertEngine engine;
+  final LiveActivityBridge liveActivity;
+  StreamSubscription<(String, bool)>? _answerSub;
+  HazardActivityState? _shown;
+  double _startDistance = 1;
 
   StreamSubscription<Position>? _gpsSub;
   final Map<String, DateTime> _alertedAt = {};
@@ -42,7 +52,7 @@ class HazardAlertService extends ChangeNotifier {
   Timer? _demoTimer;
   DrivingOverride? _overrideBeforeDemo;
 
-  /// The hazard being announced right now (for the banner).
+  /// The hazard being announced right now.
   HazardAhead? get current => _current;
 
   /// A passed hazard we're asking about ("Still there?").
@@ -51,6 +61,11 @@ class HazardAlertService extends ChangeNotifier {
   VehicleFix? get lastFix => _lastFix;
 
   void start() {
+    _answerSub ??= liveActivity.answers.listen((a) {
+      final (reportId, stillThere) = a;
+      if (_question?.id == reportId) unawaited(answer(stillThere));
+    });
+    unawaited(liveActivity.drainAnswers());
     _gpsSub ??= driving.positions.listen((p) {
       if (demoDriving) return; // Simulated fixes take over during a demo.
       onFix(
@@ -81,10 +96,12 @@ class HazardAlertService extends ChangeNotifier {
       if (!HazardAlertEngine.isActive(r, fix.at) || stale) {
         _setCurrent(null);
       } else if (engine.hasPassed(fix, r)) {
-        _setCurrent(null);
+        // Ask first so the Live Activity turns into the question instead
+        // of ending.
         if (settings.askStillThere) unawaited(_askStillThere(r));
+        _setCurrent(null);
       } else {
-        // Keep the banner's countdown live as we approach.
+        // Keep the Live Activity's countdown live as we approach.
         _current = HazardAhead(
           report: r,
           distanceMeters: TriageEngine.distanceMeters(
@@ -94,6 +111,7 @@ class HazardAlertService extends ChangeNotifier {
             r.longitude!,
           ),
         );
+        _showAhead(fix.at);
         notifyListeners();
         return;
       }
@@ -117,6 +135,9 @@ class HazardAlertService extends ChangeNotifier {
       }
       _alertedAt[next.report.id] = fix.at;
       _setCurrent(next, at: fix.at);
+      _startDistance = next.distanceMeters.clamp(1, double.infinity);
+      _shown = null;
+      _showAhead(fix.at, startNew: true);
       HapticFeedback.heavyImpact();
       if (settings.voicePrompts && !voice.inConversation) {
         unawaited(voice.init().then((_) => voice.speak(next.spoken)));
@@ -127,13 +148,62 @@ class HazardAlertService extends ChangeNotifier {
   void _setCurrent(HazardAhead? a, {DateTime? at}) {
     _current = a;
     _currentSince = at;
+    if (a == null && _question == null) _endActivity();
     notifyListeners();
   }
 
   void dismissCurrent() => _setCurrent(null);
 
+  /// Push the current hazard to the Lock Screen / Dynamic Island. Updates
+  /// are skipped unless the visible text changes, to stay well inside
+  /// iOS's Live Activity update budget.
+  void _showAhead(DateTime now, {bool startNew = false}) {
+    final a = _current;
+    if (a == null) return;
+    final state = HazardActivityState(
+      phase: 'ahead',
+      title: '${a.title} ahead',
+      distanceText: HazardAlertEngine.shortDistance(a.distanceMeters),
+      detail: a.detailAt(now),
+      progress: 1 - a.distanceMeters / _startDistance,
+    );
+    if (!startNew && state == _shown) return;
+    _shown = state;
+    unawaited(
+      startNew
+          ? liveActivity.start(
+              reportId: a.report.id,
+              hazard: a.report.hazard.id,
+              state: state,
+            )
+          : liveActivity.update(state),
+    );
+  }
+
+  void _endActivity() {
+    if (_shown == null) return;
+    _shown = null;
+    unawaited(liveActivity.end());
+  }
+
   Future<void> _askStillThere(Report r) async {
     _question = r;
+    // Same Live Activity, now asking: tap Yes / Gone on the Lock Screen.
+    final state = HazardActivityState(
+      phase: 'question',
+      title: 'Was the ${r.hazard.spoken} still there?',
+      distanceText: 'Just passed',
+      detail: 'Tap or say yes or no',
+      progress: 1,
+    );
+    if (_shown == null) {
+      unawaited(
+        liveActivity.start(reportId: r.id, hazard: r.hazard.id, state: state),
+      );
+    } else {
+      unawaited(liveActivity.update(state));
+    }
+    _shown = state;
     notifyListeners();
     _questionTimer?.cancel();
     _questionTimer = Timer(const Duration(seconds: 15), () => answer(null));
@@ -155,6 +225,7 @@ class HazardAlertService extends ChangeNotifier {
     if (r == null) return;
     _question = null;
     _questionTimer?.cancel();
+    if (_current == null) _endActivity();
     notifyListeners();
     await voice.stopListening();
     if (stillThere == null) return;
@@ -267,6 +338,8 @@ class HazardAlertService extends ChangeNotifier {
   @override
   void dispose() {
     _gpsSub?.cancel();
+    _answerSub?.cancel();
+    liveActivity.dispose();
     _demoTimer?.cancel();
     _questionTimer?.cancel();
     super.dispose();
