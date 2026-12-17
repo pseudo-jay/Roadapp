@@ -17,6 +17,7 @@ import 'services/siri_bridge.dart';
 import 'services/voice_service.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
+import 'widgets/hazard_alert_banner.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
@@ -180,7 +181,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           ),
         ],
       ),
-      body: body,
+      body: Column(
+        children: [
+          const HazardAlertBanner(),
+          Expanded(child: body),
+        ],
+      ),
       bottomNavigationBar: Theme(
         data: drivingHome ? buildTheme(Brightness.dark) : theme,
         child: NavigationBar(

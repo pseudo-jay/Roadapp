@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../services/driving_detector.dart';
+import '../data/sample_reports.dart';
 import '../services/driving_monitor.dart';
+import '../services/hazard_alert_service.dart';
 import '../services/report_store.dart';
 import '../services/settings_store.dart';
 import '../widgets/common.dart';
@@ -162,6 +164,70 @@ class SettingsScreen extends StatelessWidget {
                 ],
               ],
             ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        const SectionHeader('Hazard-ahead alerts'),
+        Card(
+          child: Column(
+            children: [
+              SwitchListTile(
+                secondary: const Icon(Icons.campaign_rounded),
+                title: const Text('Warn me about hazards ahead'),
+                subtitle: const Text(
+                  'Spoken alert when another driver reported something on your route',
+                ),
+                value: settings.hazardAlerts,
+                onChanged: settings.setHazardAlerts,
+              ),
+              const Divider(indent: 16, endIndent: 16),
+              SwitchListTile(
+                secondary: const Icon(Icons.how_to_vote_rounded),
+                title: const Text('Ask “Is it still there?”'),
+                subtitle: const Text(
+                  'After you pass a hazard, answer yes or no to confirm or clear it',
+                ),
+                value: settings.askStillThere,
+                onChanged: settings.hazardAlerts
+                    ? settings.setAskStillThere
+                    : null,
+              ),
+              const Divider(indent: 16, endIndent: 16),
+              Builder(
+                builder: (context) {
+                  final alerts = context.watch<HazardAlertService>();
+                  return ListTile(
+                    leading: Icon(
+                      alerts.demoDriving
+                          ? Icons.stop_circle_rounded
+                          : Icons.route_rounded,
+                    ),
+                    title: Text(
+                      alerts.demoDriving ? 'Stop demo drive' : 'Demo drive',
+                    ),
+                    subtitle: Text(
+                      alerts.demoDriving
+                          ? 'Driving north on Lake Ave → NY-50…'
+                          : 'Simulate a 40-second drive past the sample fallen tree and dead deer',
+                    ),
+                    onTap: () {
+                      if (alerts.demoDriving) {
+                        alerts.stopDemoDrive();
+                      } else {
+                        alerts.startDemoDrive(demoDriveRoute);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Demo drive started — watch the top of the screen.',
+                            ),
+                          ),
+                        );
+                      }
+                    },
+                  );
+                },
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 8),

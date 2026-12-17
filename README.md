@@ -13,6 +13,8 @@ Clear Roads is a Flutter iOS app for reporting road hazards by voice while drivi
 | **Driving mode** | When the app detects driving, the home screen switches to a dark, minimal layout. It has one large "Tap & speak" button and one-tap draft buttons for the three main hazards. |
 | **Submit gate** | Submitting, editing and adding photos are locked while you drive. They unlock once the car has been still for 45 s, or straight away when you start walking, so a red light doesn't unlock them. |
 | **Smart triage** | The app gives each report a priority score from 0 to 100 and explains every point. It also picks the jurisdiction (State DOT, County or Town, based on the road name), a recommended crew, equipment and a response target, and flags likely duplicates within 200 m. |
+| **Hazard-ahead alerts** | When another driver has reported a hazard on your route, the app says, for example, "Caution. Dead deer reported 800 feet ahead, partly blocking a lane." A red banner counts down the distance. An alert fires only for hazards **ahead**: within about 45 s at your current speed (400 m to 2 km) and within ±35° of your heading. Each hazard is announced once per 30 min, and reports expire by type (deer 24 h, tree 48 h, snow 12 h). |
+| **Crowd confirmation** | After you pass a hazard, the app asks "Was the fallen tree still there?" You answer yes or no by voice, or tap. A "yes" keeps the report alive; two "gone" answers resolve it. |
 | **Dashboard** | Community map (OpenStreetMap), My Reports (Drafts / Submitted), a status timeline, and a "Simulate agency update" button that steps a report through Submitted → Under review → Acknowledged → Crew on the way → Resolved for demos. |
 
 Hero demo: a dead deer partly in a lane on NY-50 scores **High** priority, is routed to **State DOT**, and gets a **carcass-removal crew with traffic cones and an arrow board**.
@@ -30,6 +32,9 @@ lib/
     driving_monitor.dart     live sensors → DrivingState, demo override
     triage_engine.dart       priority score, jurisdiction, crew, duplicates
     siri_bridge.dart         receives Siri requests from native code
+    hazard_alert_engine.dart which reports are ahead / passed / expired (pure, unit-tested)
+    hazard_alert_service.dart GPS fixes → spoken alerts, "still there?" prompt, demo drive
+    hazard_feed.dart         data source interface; LocalHazardFeed now, Supabase later
     report_store.dart        local-first persistence (shared_preferences)
   screens/          home (stopped + driving mode), voice report, map, my reports, detail, settings
 ios/Runner/
@@ -51,6 +56,7 @@ flutter run                    # on a real iPhone
 
 - Siri phrases register automatically when the app is installed; you don't need to set anything up. You can also find them in the Shortcuts app under **Clear Roads**.
 - Motion activity and Siri need a **physical device**. On the simulator the app falls back to GPS speed only, and you can simulate a drive with *Features → Location → Freeway Drive*.
+- To show hazard alerts without a car, go to **Settings → Hazard-ahead alerts → Demo drive**. It simulates a 40-second drive north past the sample fallen tree and dead deer.
 - For demos without a car, go to **Settings → Driving detection → Demo override** and choose *Driving* or *Stopped*.
 
 ```bash
@@ -60,4 +66,4 @@ flutter test      # parser, triage rules, driving-detector hysteresis, JSON
 
 ## Phase 2 (out of scope for the prototype)
 
-Backend (e.g. Supabase) and a multi-user dashboard, photo-based AI classification, real road-ownership data, DOT and work-order integrations, a CarPlay app, Android Auto, push status updates.
+Shared backend so alerts come from *other* drivers' reports (Supabase + PostGIS implementing `HazardFeed`; today alerts use the reports stored on the device), background alerts via region monitoring, a multi-user dashboard, a real-time dashcam detector, photo-based AI classification, real road-ownership data, DOT and work-order integrations, a CarPlay app, Android Auto, push status updates.

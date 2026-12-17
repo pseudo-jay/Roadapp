@@ -87,6 +87,7 @@ class VoiceReportFlow extends ChangeNotifier {
   String get details => _details.join('. ');
 
   Future<void> start() async {
+    voice.beginConversation();
     _startedWhileDriving = driving.isDriving;
     _position = LocationService.currentPosition(recent: driving.lastPosition);
     if (voiceEnabled) {
@@ -373,6 +374,7 @@ class VoiceReportFlow extends ChangeNotifier {
   @override
   void dispose() {
     _alive = false;
+    voice.endConversation();
     final t = _tap;
     if (t != null && !t.isCompleted) t.complete(null);
     voice.stopAll();

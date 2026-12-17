@@ -142,3 +142,12 @@ List<Report> buildSampleReports(DateTime now) {
     ),
   ];
 }
+
+/// Scripted demo drive north through the pilot area: passes the fallen
+/// tree on Lake Avenue (seed-2), then the dead deer on NY-50 (seed-1).
+const demoDriveRoute = <(double, double)>[
+  (43.0730, -73.7745),
+  (43.0858, -73.7738),
+  (43.0962, -73.7712),
+  (43.1010, -73.7700),
+];

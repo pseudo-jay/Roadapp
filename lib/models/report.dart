@@ -111,6 +111,9 @@ class Report {
     this.photoPath,
     this.submittedAt,
     this.reportedWhileDriving = false,
+    this.confirmations = 0,
+    this.clearedVotes = 0,
+    this.lastConfirmedAt,
     List<TimelineEvent>? timeline,
   }) : timeline = timeline ?? [];
 
@@ -128,6 +131,11 @@ class Report {
   final DateTime createdAt;
   DateTime? submittedAt;
   final bool reportedWhileDriving;
+
+  /// Passing drivers who said the hazard is still there / gone.
+  int confirmations;
+  int clearedVotes;
+  DateTime? lastConfirmedAt;
   final List<TimelineEvent> timeline;
 
   bool get isDraft => status == ReportStatus.draft;
@@ -157,6 +165,9 @@ class Report {
     'createdAt': createdAt.toIso8601String(),
     'submittedAt': submittedAt?.toIso8601String(),
     'reportedWhileDriving': reportedWhileDriving,
+    'confirmations': confirmations,
+    'clearedVotes': clearedVotes,
+    'lastConfirmedAt': lastConfirmedAt?.toIso8601String(),
     'timeline': timeline.map((e) => e.toJson()).toList(),
   };
 
@@ -177,6 +188,11 @@ class Report {
         ? null
         : DateTime.parse(j['submittedAt'] as String),
     reportedWhileDriving: j['reportedWhileDriving'] as bool? ?? false,
+    confirmations: (j['confirmations'] as num?)?.toInt() ?? 0,
+    clearedVotes: (j['clearedVotes'] as num?)?.toInt() ?? 0,
+    lastConfirmedAt: j['lastConfirmedAt'] == null
+        ? null
+        : DateTime.parse(j['lastConfirmedAt'] as String),
     timeline: (j['timeline'] as List<dynamic>? ?? [])
         .map((e) => TimelineEvent.fromJson(e as Map<String, dynamic>))
         .toList(),

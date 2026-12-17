@@ -7,6 +7,7 @@ import '../data/sample_reports.dart';
 import '../models/hazard.dart';
 import '../models/report.dart';
 import '../services/driving_monitor.dart';
+import '../services/hazard_alert_service.dart';
 import '../services/report_store.dart';
 import '../widgets/common.dart';
 import '../widgets/hazard_pin.dart';
@@ -51,7 +52,15 @@ class _MapScreenState extends State<MapScreen> {
     final store = context.watch<ReportStore>();
     final driving = context.watch<DrivingMonitor>();
     final reports = _visible(store);
-    final me = driving.lastPosition;
+    final alerts = context.watch<HazardAlertService>();
+    final sim = alerts.demoDriving ? alerts.lastFix : null;
+    final gps = driving.lastPosition;
+    // During a demo drive, show the simulated car instead of real GPS.
+    final me = sim != null
+        ? LatLng(sim.latitude, sim.longitude)
+        : gps == null
+        ? null
+        : LatLng(gps.latitude, gps.longitude);
     final theme = Theme.of(context);
     Report? selected;
     for (final r in reports) {
@@ -76,7 +85,7 @@ class _MapScreenState extends State<MapScreen> {
               MarkerLayer(
                 markers: [
                   Marker(
-                    point: LatLng(me.latitude, me.longitude),
+                    point: me,
                     width: 26,
                     height: 26,
                     child: Container(

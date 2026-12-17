@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import 'app.dart';
 import 'services/driving_monitor.dart';
+import 'services/hazard_alert_service.dart';
+import 'services/hazard_feed.dart';
 import 'services/report_store.dart';
 import 'services/settings_store.dart';
 import 'services/siri_bridge.dart';
@@ -15,6 +17,13 @@ Future<void> main() async {
   final settings = SettingsStore(driving);
   final reports = ReportStore();
   await Future.wait([settings.load(), reports.load()]);
+  final voice = VoiceService();
+  final alerts = HazardAlertService(
+    feed: LocalHazardFeed(reports),
+    driving: driving,
+    voice: voice,
+    settings: settings,
+  )..start();
 
   runApp(
     MultiProvider(
@@ -22,7 +31,8 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: driving),
         ChangeNotifierProvider.value(value: settings),
         ChangeNotifierProvider.value(value: reports),
-        ChangeNotifierProvider(create: (_) => VoiceService()),
+        ChangeNotifierProvider.value(value: voice),
+        ChangeNotifierProvider.value(value: alerts),
         Provider(create: (_) => SiriBridge(), dispose: (_, s) => s.dispose()),
       ],
       child: const ClearRoadsApp(),

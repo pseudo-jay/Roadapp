@@ -19,7 +19,18 @@ class VoiceService extends ChangeNotifier {
   String _partial = '';
   Completer<String?>? _pending;
 
+  int _conversations = 0;
+
   bool get available => _sttReady;
+
+  /// True while a report conversation owns the mic, so hazard alerts stay
+  /// silent instead of talking over it.
+  bool get inConversation => _conversations > 0;
+  void beginConversation() => _conversations++;
+  void endConversation() {
+    if (_conversations > 0) _conversations--;
+  }
+
   bool get isListening => _listening;
   bool get isSpeaking => _speaking;
   String get partial => _partial;

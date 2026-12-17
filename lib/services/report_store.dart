@@ -48,8 +48,13 @@ class ReportStore extends ChangeNotifier {
       try {
         final list = jsonDecode(raw) as List<dynamic>;
         _reports.addAll(
-          list.map((e) => Report.fromJson(e as Map<String, dynamic>)),
+          list
+              .map((e) => Report.fromJson(e as Map<String, dynamic>))
+              // Sample data is re-seeded fresh each launch (below) so its
+              // timestamps stay recent and demo alerts never go stale.
+              .where((r) => !r.isSample),
         );
+        _reports.addAll(buildSampleReports(DateTime.now()));
       } catch (_) {
         _reports.addAll(buildSampleReports(DateTime.now()));
       }
@@ -177,6 +182,48 @@ class ReportStore extends ChangeNotifier {
         actor: triage.jurisdiction,
       ),
     );
+    notifyListeners();
+    await _save();
+  }
+
+  /// A passing driver answered "is it still there?".
+  /// Two "gone" answers (more than "still there" answers) mark it resolved.
+  Future<void> recordPassing(Report r, {required bool stillThere}) async {
+    final now = DateTime.now();
+    if (stillThere) {
+      r.confirmations++;
+      r.lastConfirmedAt = now;
+      r.timeline.add(
+        TimelineEvent(
+          title: 'Confirmed by a passing driver',
+          detail:
+              'Still there · ${r.confirmations} confirmation'
+              '${r.confirmations == 1 ? '' : 's'}',
+          at: now,
+          actor: 'Driver',
+        ),
+      );
+    } else {
+      r.clearedVotes++;
+      r.timeline.add(
+        TimelineEvent(
+          title: 'Passing driver says it is gone',
+          at: now,
+          actor: 'Driver',
+        ),
+      );
+      if (r.clearedVotes >= 2 && r.clearedVotes > r.confirmations) {
+        r.status = ReportStatus.resolved;
+        r.timeline.add(
+          TimelineEvent(
+            title: 'Resolved',
+            detail: 'Cleared, per passing drivers',
+            at: now,
+            actor: 'Clear Roads',
+          ),
+        );
+      }
+    }
     notifyListeners();
     await _save();
   }

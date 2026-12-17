@@ -20,6 +20,7 @@ class DrivingMonitor extends ChangeNotifier {
 
   final DrivingDetector _detector;
   StreamSubscription<Position>? _positionSub;
+  final _positions = StreamController<Position>.broadcast();
   StreamSubscription<dynamic>? _motionSub;
   Timer? _ticker;
 
@@ -32,6 +33,9 @@ class DrivingMonitor extends ChangeNotifier {
 
   DrivingOverride get overrideMode => _override;
   Position? get lastPosition => _lastPosition;
+
+  /// Every GPS fix, for consumers such as hazard-ahead alerts.
+  Stream<Position> get positions => _positions.stream;
   bool get locationDenied => _locationDenied;
   bool get motionAvailable => _motionAvailable;
   double? get speedMps => _detector.speed;
@@ -122,6 +126,7 @@ class DrivingMonitor extends ChangeNotifier {
       _positionSub = Geolocator.getPositionStream(locationSettings: settings)
           .listen((p) {
             _lastPosition = p;
+            _positions.add(p);
             _apply(_detector.onSpeed(p.speed, DateTime.now()), force: true);
           }, onError: (_) {});
     } catch (_) {
@@ -145,6 +150,7 @@ class DrivingMonitor extends ChangeNotifier {
     _positionSub?.cancel();
     _motionSub?.cancel();
     _ticker?.cancel();
+    _positions.close();
     super.dispose();
   }
 }
