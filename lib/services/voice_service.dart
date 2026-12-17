@@ -44,6 +44,7 @@ class VoiceService extends ChangeNotifier {
         await _tts.setSharedInstance(true);
         await _configureAudio();
         await _tts.awaitSpeakCompletion(true);
+        await _tts.setVolume(1.0);
         await _tts.setSpeechRate(0.5);
         await _tts.setLanguage('en-US');
         _tts.setStartHandler(() => _setSpeaking(true));
@@ -69,16 +70,21 @@ class VoiceService extends ChangeNotifier {
     return _sttReady;
   }
 
-  // Route audio through the car's Bluetooth / CarPlay speakers and duck music.
+  // Speak at full media volume. The `playback` category matters: with
+  // `playAndRecord`, iOS sends speech over the Bluetooth hands-free (phone
+  // call) channel in a car, and through the quiet "measurement" mode the
+  // speech recogniser leaves behind on the phone, so prompts come out very
+  // low. Playback goes over A2DP / CarPlay / the loudspeaker like music,
+  // and `voicePrompt` makes CarPlay treat it as a navigation prompt. The
+  // recogniser switches to `playAndRecord` itself only while listening.
   Future<void> _configureAudio() async {
     if (defaultTargetPlatform != TargetPlatform.iOS) return;
     await _tts.setIosAudioCategory(
-      IosTextToSpeechAudioCategory.playAndRecord,
+      IosTextToSpeechAudioCategory.playback,
       const [
-        IosTextToSpeechAudioCategoryOptions.allowBluetooth,
-        IosTextToSpeechAudioCategoryOptions.allowBluetoothA2DP,
-        IosTextToSpeechAudioCategoryOptions.defaultToSpeaker,
         IosTextToSpeechAudioCategoryOptions.duckOthers,
+        IosTextToSpeechAudioCategoryOptions
+            .interruptSpokenAudioAndMixWithOthers,
       ],
       IosTextToSpeechAudioMode.voicePrompt,
     );
