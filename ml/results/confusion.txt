@@ -1,0 +1,8 @@
+rows = true class, columns = predicted
+            clear_ro snow_ice   animal fallen_t  pothole   debris
+  clear_road     224       33        0        0       20        1
+    snow_ice      20      195        0        0        7        1
+      animal       0        0      129        0        0        8
+ fallen_tree       0        0        1       10        0        0
+     pothole       0        1        0        0       35        0
+      debris       0        0        2        6        0       60

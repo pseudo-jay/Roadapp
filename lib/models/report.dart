@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'hazard.dart';
+import 'video_frames.dart';
 
 enum ReportStatus {
   draft('Draft', Icons.edit_note_rounded, Color(0xFF92400E), Color(0xFFFEF3C7)),
@@ -58,6 +59,7 @@ enum ReportSource {
   siri('Siri'),
   tap('Quick tap'),
   manual('Manual'),
+  video('Road video'),
   sample('Sample');
 
   const ReportSource(this.label);
@@ -109,13 +111,17 @@ class Report {
     this.status = ReportStatus.draft,
     this.source = ReportSource.manual,
     this.photoPath,
+    this.videoPath,
+    this.videoAnalysis = VideoAnalysis.none,
+    List<FrameCandidate>? frames,
     this.submittedAt,
     this.reportedWhileDriving = false,
     this.confirmations = 0,
     this.clearedVotes = 0,
     this.lastConfirmedAt,
     List<TimelineEvent>? timeline,
-  }) : timeline = timeline ?? [];
+  }) : timeline = timeline ?? [],
+       frames = frames ?? [];
 
   final String id;
   HazardType hazard;
@@ -128,6 +134,12 @@ class Report {
   ReportStatus status;
   final ReportSource source;
   String? photoPath;
+
+  /// One-minute road video recorded via Siri, and the best frames the
+  /// on-device model found in it. The user picks which frames to send.
+  String? videoPath;
+  VideoAnalysis videoAnalysis;
+  final List<FrameCandidate> frames;
   final DateTime createdAt;
   DateTime? submittedAt;
   final bool reportedWhileDriving;
@@ -140,6 +152,9 @@ class Report {
 
   bool get isDraft => status == ReportStatus.draft;
   bool get isSample => source == ReportSource.sample;
+  List<FrameCandidate> get selectedFrames =>
+      frames.where((f) => f.selected).toList();
+  bool get hasVideo => videoPath != null;
   bool get hasLocation => latitude != null && longitude != null;
 
   String get placeLabel {
@@ -162,6 +177,9 @@ class Report {
     'status': status.name,
     'source': source.name,
     'photoPath': photoPath,
+    'videoPath': videoPath,
+    'videoAnalysis': videoAnalysis.name,
+    'frames': frames.map((f) => f.toJson()).toList(),
     'createdAt': createdAt.toIso8601String(),
     'submittedAt': submittedAt?.toIso8601String(),
     'reportedWhileDriving': reportedWhileDriving,
@@ -183,6 +201,11 @@ class Report {
     status: ReportStatus.fromName(j['status'] as String?),
     source: ReportSource.fromName(j['source'] as String?),
     photoPath: j['photoPath'] as String?,
+    videoPath: j['videoPath'] as String?,
+    videoAnalysis: VideoAnalysis.fromName(j['videoAnalysis'] as String?),
+    frames: (j['frames'] as List<dynamic>? ?? [])
+        .map((e) => FrameCandidate.fromJson(e as Map<String, dynamic>))
+        .toList(),
     createdAt: DateTime.parse(j['createdAt'] as String),
     submittedAt: j['submittedAt'] == null
         ? null

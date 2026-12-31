@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -132,8 +133,16 @@ class ReportStore extends ChangeNotifier {
     final dup = TriageEngine.findDuplicate(r, _reports);
     r.status = ReportStatus.submitted;
     r.submittedAt = now;
+    final sentFrames = r.selectedFrames.length;
+    _dropVideo(r);
     r.timeline.addAll([
-      TimelineEvent(title: 'Submitted', at: now),
+      TimelineEvent(
+        title: 'Submitted',
+        detail: sentFrames == 0
+            ? null
+            : 'With $sentFrames frame${sentFrames == 1 ? '' : 's'} from your road video',
+        at: now,
+      ),
       TimelineEvent(
         title:
             'Auto-triaged · Priority ${triage.score}/100 (${triage.level.label})',
@@ -230,8 +239,34 @@ class ReportStore extends ChangeNotifier {
 
   Future<void> delete(Report r) async {
     _reports.removeWhere((x) => x.id == r.id);
+    _deleteFile(r.videoPath);
+    for (final f in r.frames) {
+      _deleteFile(f.path);
+    }
     notifyListeners();
     await _save();
+  }
+
+  /// A minute of 1080p video is ~100 MB. Once the report is sent only the
+  /// chosen frames are kept.
+  void _dropVideo(Report r) {
+    if (r.videoPath == null) return;
+    _deleteFile(r.videoPath);
+    _deleteFile(r.videoPath!.replaceAll(RegExp(r'\.\w+$'), '.track.json'));
+    for (final f in r.frames.where((f) => !f.selected)) {
+      _deleteFile(f.path);
+    }
+    r.frames.removeWhere((f) => !f.selected);
+  }
+
+  void _deleteFile(String? path) {
+    if (path == null) return;
+    try {
+      final f = File(path);
+      if (f.existsSync()) f.deleteSync();
+    } catch (_) {
+      // Best effort: a leftover file is not worth failing a submit over.
+    }
   }
 
   Future<void> resetDemo() async {

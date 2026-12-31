@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../models/hazard.dart';
 
-enum SiriAction { draft, showDrafts }
+enum SiriAction { draft, showDrafts, recordVideo }
 
 class SiriRequest {
   const SiriRequest({
@@ -15,9 +15,11 @@ class SiriRequest {
   });
 
   factory SiriRequest.fromMap(Map<dynamic, dynamic> m) => SiriRequest(
-    action: m['action'] == 'showDrafts'
-        ? SiriAction.showDrafts
-        : SiriAction.draft,
+    action: switch (m['action']) {
+      'showDrafts' => SiriAction.showDrafts,
+      'recordVideo' => SiriAction.recordVideo,
+      _ => SiriAction.draft,
+    },
     hazard: HazardType.fromId(m['hazard'] as String?),
     details: m['details'] as String?,
     createdAt: DateTime.fromMillisecondsSinceEpoch(

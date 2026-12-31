@@ -8,11 +8,13 @@ import 'screens/home_screen.dart';
 import 'screens/map_screen.dart';
 import 'screens/my_reports_screen.dart';
 import 'screens/onboarding_screen.dart';
+import 'screens/road_video_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/voice_report_screen.dart';
 import 'services/driving_monitor.dart';
 import 'services/hazard_alert_service.dart';
 import 'services/report_store.dart';
+import 'services/road_video_service.dart';
 import 'services/settings_store.dart';
 import 'services/siri_bridge.dart';
 import 'services/voice_service.dart';
@@ -77,6 +79,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     _siriSub = siri.requests.listen(_handleSiri);
     // Requests made while the app was closed (cold launch from Siri).
     WidgetsBinding.instance.addPostFrameCallback((_) => siri.drain());
+    context.read<RoadVideoService>().resumePending();
   }
 
   @override
@@ -102,6 +105,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           _tab = 3;
           _reportsTab = ReportsTab.drafts;
         });
+      case SiriAction.recordVideo:
+        RoadVideoScreen.open(nav.context, hazard: req.hazard);
       case SiriAction.draft:
         VoiceReportScreen.open(
           nav.context,

@@ -35,7 +35,7 @@
 	<key>NSMotionUsageDescription</key>
 	<string>Motion activity detects when you are driving, so reports can only be submitted once you have safely stopped.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Add a photo of the hazard once you are safely stopped.</string>
+	<string>Records a one-minute road video when you ask Siri, and lets you add a photo of the hazard once you are stopped. Video stays on your phone; you choose which frames to send.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Attach an existing photo of the hazard to your report.</string>
 	<key>UIBackgroundModes</key>

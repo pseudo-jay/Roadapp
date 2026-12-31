@@ -46,3 +46,9 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# ML working data (re-downloadable)
+ml/DATA/
+ml/runs/
+ml/.venv/
+ml/__pycache__/

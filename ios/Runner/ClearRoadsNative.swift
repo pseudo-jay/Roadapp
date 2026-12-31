@@ -45,6 +45,7 @@ final class SiriDraftInbox {
 final class ClearRoadsNativePlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
   private let siriChannel: FlutterMethodChannel
   private var liveActivity: HazardLiveActivityController?
+  private var frameScorer: RoadVideoAnalyzer?
   private let motionManager = CMMotionActivityManager()
   private var eventSink: FlutterEventSink?
   private var observer: NSObjectProtocol?
@@ -71,6 +72,7 @@ final class ClearRoadsNativePlugin: NSObject, FlutterPlugin, FlutterStreamHandle
 
     let instance = ClearRoadsNativePlugin(siriChannel: siri)
     instance.liveActivity = HazardLiveActivityController(messenger: messenger)
+    instance.frameScorer = RoadVideoAnalyzer(messenger: messenger)
     registrar.addMethodCallDelegate(instance, channel: siri)
     registrar.addMethodCallDelegate(instance, channel: motion)
     motionEvents.setStreamHandler(instance)

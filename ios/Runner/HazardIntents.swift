@@ -87,6 +87,27 @@ struct ShowDraftsIntent: AppIntent {
   }
 }
 
+/// "Hey Siri, record the road with Clear Roads" – opens the camera and
+/// records one minute through the windshield, hands-free. The on-device
+/// model then picks the frames that show a hazard; the driver chooses which
+/// to send once parked.
+@available(iOS 16.0, *)
+struct RecordRoadVideoIntent: AppIntent {
+  static var title: LocalizedStringResource = "Record Road Video"
+  static var description = IntentDescription(
+    "Records one minute of road video. Clear Roads finds the best frames of the hazard for you to send later.")
+  static var openAppWhenRun: Bool = true
+
+  @Parameter(title: "Hazard")
+  var hazard: HazardKind?
+
+  @MainActor
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    SiriDraftInbox.shared.enqueue(hazard: hazard?.rawValue, details: nil, action: "recordVideo")
+    return .result(dialog: IntentDialog("Recording the road for one minute."))
+  }
+}
+
 @available(iOS 16.0, *)
 struct ClearRoadsShortcuts: AppShortcutsProvider {
   static var appShortcuts: [AppShortcut] {
@@ -101,6 +122,17 @@ struct ClearRoadsShortcuts: AppShortcutsProvider {
       ],
       shortTitle: "Report Hazard",
       systemImageName: "exclamationmark.triangle.fill")
+    AppShortcut(
+      intent: RecordRoadVideoIntent(),
+      phrases: [
+        "Record the road with \(.applicationName)",
+        "Record the road in \(.applicationName)",
+        "Record \(\.$hazard) with \(.applicationName)",
+        "\(.applicationName) record video",
+        "Start \(.applicationName) camera",
+      ],
+      shortTitle: "Record Road",
+      systemImageName: "video.fill")
     AppShortcut(
       intent: ShowDraftsIntent(),
       phrases: [

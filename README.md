@@ -10,6 +10,7 @@ Clear Roads is a Flutter iOS app for reporting road hazards by voice while drivi
 |---|---|
 | **Voice report** | You tap the mic and answer three short questions out loud: *What did you see? Is it blocking the road? Anything else?* You can say it all at once, e.g. "dead deer in the right lane", and the app skips the questions it already has answers to. |
 | **Siri Shortcut** | "Hey Siri, report a fallen tree in Clear Roads". If you don't name the hazard, Siri asks for it. The app then opens, records GPS straight away, saves a draft, and offers optional follow-up questions. |
+| **Record road video** | "Hey Siri, record the road with Clear Roads". The camera opens and records one minute hands-free, with no audio. An on-device model (MobileCLIP2-S0 + a hazard head trained on 3,761 open images, see [`ml/`](ml/README.md)) then finds the frames that best show a dead animal, fallen tree, snow, pothole or debris. Once you're parked, you tap the frames you want to send. The draft is pinned to where the best frame was shot. |
 | **Driving mode** | When the app detects driving, the home screen switches to a dark, minimal layout. It has one large "Tap & speak" button and one-tap draft buttons for the three main hazards. |
 | **Submit gate** | Submitting, editing and adding photos are locked while you drive. They unlock once the car has been still for 45 s, or straight away when you start walking, so a red light doesn't unlock them. |
 | **Smart triage** | The app gives each report a priority score from 0 to 100 and explains every point. It also picks the jurisdiction (State DOT, County or Town, based on the road name), a recommended crew, equipment and a response target, and flags likely duplicates within 200 m. |
@@ -38,6 +39,7 @@ lib/
     driving_monitor.dart     live sensors → DrivingState, demo override
     triage_engine.dart       priority score, jurisdiction, crew, duplicates
     siri_bridge.dart         receives Siri requests from native code
+    road_video_service.dart  road clip → scored frames → best picks on the report
     hazard_alert_engine.dart which reports are ahead / passed / expired (pure, unit-tested)
     hazard_alert_service.dart GPS fixes → spoken alerts, "still there?" prompt, demo drive
     hazard_feed.dart         data source interface; LocalHazardFeed now, Supabase later
@@ -46,11 +48,14 @@ lib/
 ios/Runner/
   HazardIntents.swift      App Intents + AppShortcutsProvider (Siri phrases)
   ClearRoadsNative.swift   CoreMotion activity stream + Siri request queue + Live Activity controller → Flutter channels
+  RoadVideoAnalyzer.swift  samples the clip at 2 fps, runs Core ML, sharpness, exports JPEGs (`clear_roads/frames`)
+  HazardFrameScorer.mlpackage  on-device hazard model (23 MB), built by ml/export_coreml.py
 ios/Shared/                compiled into both the app and the widget extension
   HazardActivityAttributes.swift   Live Activity data model
   HazardAnswerIntent.swift         Yes / Gone button intent (iOS 17)
 ios/HazardAlertWidget/
   HazardAlertWidget.swift  Lock Screen + Dynamic Island UI for the hazard alert
+ml/                        dataset download, training, Core ML export, reference frame picker
 ```
 
 Hazard alerts live outside the app: Flutter drives an ActivityKit Live Activity through the `clear_roads/live_activity` channel. If Live Activities are off, the app posts a time-sensitive notification instead.

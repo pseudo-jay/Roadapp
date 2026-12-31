@@ -18,6 +18,7 @@
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
+		7D70C5990A79A88E6EBE57AE /* RoadVideoAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F609C0FAB3DEC7F15237C0F8 /* RoadVideoAnalyzer.swift */; };
 		814147ADED1373E22CBEED84 /* HazardActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D7C4ED78E9271AA1A325CC1 /* HazardActivityAttributes.swift */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
@@ -25,6 +26,7 @@
 		A1C0DE0000000000000000B1 /* HazardIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000000A1 /* HazardIntents.swift */; };
 		A1C0DE0000000000000000B2 /* ClearRoadsNative.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000000A2 /* ClearRoadsNative.swift */; };
 		D3EFDA0B05D4779991472A05 /* HazardAlertWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25452412E834C57B1985C9DD /* HazardAlertWidget.swift */; };
+		FF64E9A8E0F5B62214DFACDF /* HazardFrameScorer.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = FDF774AD2A4313A7A39C8077 /* HazardFrameScorer.mlpackage */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -94,7 +96,9 @@
 		A1C0DE0000000000000000A1 /* HazardIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HazardIntents.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000000A2 /* ClearRoadsNative.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClearRoadsNative.swift; sourceTree = "<group>"; };
 		DDA16FC56815CA322A9F7804 /* HazardAnswerIntent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HazardAnswerIntent.swift; sourceTree = "<group>"; };
+		F609C0FAB3DEC7F15237C0F8 /* RoadVideoAnalyzer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RoadVideoAnalyzer.swift; sourceTree = "<group>"; };
 		F9F6727E58A94A4B37317BDD /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		FDF774AD2A4313A7A39C8077 /* HazardFrameScorer.mlpackage */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.mlpackage; path = HazardFrameScorer.mlpackage; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -174,6 +178,8 @@
 				A1C0DE0000000000000000A2 /* ClearRoadsNative.swift */,
 				A1C0DE0000000000000000A1 /* HazardIntents.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
+				F609C0FAB3DEC7F15237C0F8 /* RoadVideoAnalyzer.swift */,
+				FDF774AD2A4313A7A39C8077 /* HazardFrameScorer.mlpackage */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -412,6 +418,8 @@
 				A1C0DE0000000000000000B1 /* HazardIntents.swift in Sources */,
 				814147ADED1373E22CBEED84 /* HazardActivityAttributes.swift in Sources */,
 				4F422BD189D56C465070F84D /* HazardAnswerIntent.swift in Sources */,
+				7D70C5990A79A88E6EBE57AE /* RoadVideoAnalyzer.swift in Sources */,
+				FF64E9A8E0F5B62214DFACDF /* HazardFrameScorer.mlpackage in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

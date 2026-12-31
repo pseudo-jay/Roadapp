@@ -17,6 +17,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/hazard_pin.dart';
 import '../widgets/submit_gate.dart';
+import '../widgets/video_frames_card.dart';
 
 class ReportDetailScreen extends StatelessWidget {
   const ReportDetailScreen({super.key, required this.reportId});
@@ -69,6 +70,13 @@ class ReportDetailScreen extends StatelessWidget {
             children: [
               HazardBadge(report.hazard),
               StatusBadge(report.status),
+              if (report.source == ReportSource.video)
+                const Pill(
+                  label: 'Road video',
+                  icon: Icons.videocam_rounded,
+                  foreground: Color(0xFF7C3AED),
+                  background: Color(0xFFEDE9FE),
+                ),
               if (report.source == ReportSource.siri)
                 const Pill(
                   label: 'via Siri',
@@ -120,6 +128,10 @@ class ReportDetailScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
+          if (report.hasVideo) ...[
+            VideoFramesCard(report: report, locked: !driving.canSubmit),
+            const SizedBox(height: 12),
+          ],
           if (report.isDraft) ...[
             _DraftEditor(report: report, locked: !driving.canSubmit),
             const SizedBox(height: 12),
