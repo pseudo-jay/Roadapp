@@ -117,6 +117,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--max-false-alarm", type=float, default=0.10,
+                    help="share of clear-road frames allowed over the hazard threshold")
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
 
@@ -144,6 +146,20 @@ def main():
                  xf=np.stack([vf for _, vf in known.values()]))
     x = np.stack([known[r["file"]][0] for r in rows])
     xf = np.stack([known[r["file"]][1] for r in rows])
+
+    # Drop near-identical images (same photo scraped into two datasets, or a
+    # resized copy) so a copy can't sit in both train and validation.
+    sim = x.astype(np.float32) @ x.astype(np.float32).T
+    np.fill_diagonal(sim, 0)
+    dup = np.zeros(len(y), bool)
+    for i in range(len(y)):
+        if not dup[i]:
+            dup[np.where(sim[i, i + 1:] > 0.97)[0] + i + 1] = True
+    del sim
+    print(f"near-duplicates dropped: {int(dup.sum())}")
+    keep = np.where(~dup)[0]
+    x, xf, y = x[keep], xf[keep], y[keep]
+    sources = [sources[i] for i in keep]
 
     idx = np.arange(len(y))
     tr, va = train_test_split(idx, test_size=0.2, stratify=y, random_state=7)
@@ -181,9 +197,11 @@ def main():
     is_hazard = (y[va] != CLASSES.index("clear_road")).astype(int)
 
     # Threshold for "this frame shows a hazard": keep clear-road false alarms
-    # at or under 10% on validation.
+    # at or under --max-false-alarm on validation.
     clear_scores = np.sort(hazard[is_hazard == 0])
-    threshold = float(clear_scores[int(np.ceil(0.9 * len(clear_scores))) - 1]) if len(clear_scores) else 0.5
+    q = int(np.ceil((1 - a.max_false_alarm) * len(clear_scores))) - 1
+    threshold = float(clear_scores[q]) if len(clear_scores) else 0.5
+    np.savez(a.out / "val_scores.npz", hazard=hazard, is_hazard=is_hazard, pred=pred, y=y[va])
     threshold = max(threshold, 0.5)
 
     labels = list(range(len(CLASSES)))
@@ -203,6 +221,12 @@ def main():
         "clear_false_alarm_at_threshold": float((hazard[is_hazard == 0] >= threshold).mean()),
         "per_class": {c: {k: round(report[c][k], 3) for k in ("precision", "recall", "f1-score", "support")} for c in CLASSES},
         "images_per_source": {s: sources.count(s) for s in sorted(set(sources))},
+        "near_duplicates_dropped": int(dup.sum()),
+        "val_accuracy_per_source": {
+            s: round(float((pred[m] == y[va][m]).mean()), 3)
+            for s in sorted(set(sources))
+            if (m := np.array([sources[i] == s for i in va])).sum() >= 10
+        },
     }
     (a.out / "metrics.json").write_text(json.dumps(metrics, indent=2))
     with (a.out / "confusion.txt").open("w") as f:

@@ -1,59 +1,69 @@
 {
   "model": "MobileCLIP2-S0 (dfndr2b) + linear head",
   "alpha": 0.1,
-  "train_images": 3008,
-  "val_images": 753,
-  "val_accuracy": 0.8671978751660027,
-  "hazard_vs_clear_auc": 0.9622037107156379,
+  "train_images": 5445,
+  "val_images": 1362,
+  "val_accuracy": 0.8920704845814978,
+  "hazard_vs_clear_auc": 0.9722943722943723,
   "hazard_recall_at_0.5": 0.96,
-  "clear_false_alarm_at_0.5": 0.20863309352517986,
-  "hazard_threshold": 0.7814839482307434,
-  "hazard_recall_at_threshold": 0.8694736842105263,
-  "clear_false_alarm_at_threshold": 0.10071942446043165,
+  "clear_false_alarm_at_0.5": 0.19264069264069264,
+  "hazard_threshold": 0.7318859100341797,
+  "hazard_recall_at_threshold": 0.9133333333333333,
+  "clear_false_alarm_at_threshold": 0.10173160173160173,
   "per_class": {
     "clear_road": {
-      "precision": 0.918,
-      "recall": 0.806,
-      "f1-score": 0.858,
-      "support": 278.0
+      "precision": 0.9,
+      "recall": 0.823,
+      "f1-score": 0.86,
+      "support": 462.0
     },
     "snow_ice": {
-      "precision": 0.852,
-      "recall": 0.874,
-      "f1-score": 0.863,
-      "support": 223.0
+      "precision": 0.823,
+      "recall": 0.885,
+      "f1-score": 0.853,
+      "support": 262.0
     },
     "animal": {
-      "precision": 0.977,
-      "recall": 0.942,
-      "f1-score": 0.959,
-      "support": 137.0
+      "precision": 0.953,
+      "recall": 0.922,
+      "f1-score": 0.937,
+      "support": 219.0
     },
     "fallen_tree": {
-      "precision": 0.625,
-      "recall": 0.909,
-      "f1-score": 0.741,
-      "support": 11.0
+      "precision": 0.991,
+      "recall": 0.955,
+      "f1-score": 0.972,
+      "support": 220.0
     },
     "pothole": {
-      "precision": 0.565,
-      "recall": 0.972,
-      "f1-score": 0.714,
-      "support": 36.0
+      "precision": 0.821,
+      "recall": 0.966,
+      "f1-score": 0.887,
+      "support": 147.0
     },
     "debris": {
-      "precision": 0.857,
-      "recall": 0.882,
-      "f1-score": 0.87,
-      "support": 68.0
+      "precision": 0.803,
+      "recall": 0.942,
+      "f1-score": 0.867,
+      "support": 52.0
     }
   },
   "images_per_source": {
     "bdd": 2089,
-    "commons": 18,
+    "commons": 20,
     "inat": 575,
-    "roboflow": 80,
-    "rscd": 516,
-    "smiyc": 483
+    "kaggle": 3168,
+    "roboflow": 79,
+    "rscd": 500,
+    "smiyc": 376
+  },
+  "near_duplicates_dropped": 740,
+  "val_accuracy_per_source": {
+    "bdd": 0.863,
+    "inat": 0.981,
+    "kaggle": 0.946,
+    "roboflow": 1.0,
+    "rscd": 0.64,
+    "smiyc": 0.833
   }
 }

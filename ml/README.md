@@ -10,54 +10,73 @@ hazard, and once you're parked you choose which ones go with the report.
 | | |
 |---|---|
 | Encoder | MobileCLIP2-S0 (Apple, `dfndr2b` weights), frozen. Built for iPhone: 11 M parameters in the image tower. |
-| Head | One linear layer: a logistic-regression probe trained on our images, blended with MobileCLIP's zero-shot text classifier (`alpha` = 0.1). The text prompts help classes with few photos, mainly fallen trees. |
+| Head | One linear layer: a logistic-regression probe trained on our images, blended with MobileCLIP's zero-shot text classifier (`alpha` = 0.1). The text prompts help the classes with the fewest photos. |
 | Classes | `clear_road`, `snow_ice`, `animal`, `fallen_tree`, `pothole`, `debris` |
 | Hazard score | 1 − P(clear_road) |
 | On device | `ios/Runner/HazardFrameScorer.mlpackage`: Core ML, FP16, 23 MB, input 256×256 image. Outputs `probs` [6] and `embedding` [512] (used to skip near-duplicate frames). |
 
-## Results (v2, held-out 20%, 753 images)
+## Results (v3, held-out 20%, 1,362 images)
 
-| Metric | Value |
-|---|---|
-| 6-class accuracy | 86.7% |
-| Mean per-class recall | 89.8% |
-| Hazard vs clear road, ROC AUC | 0.962 |
-| At the app's threshold (0.78): hazards caught | 86.9% |
-| At the app's threshold: clear-road frames wrongly flagged | 10.1% |
+| Metric | v2 (open data only) | **v3 (+ Kaggle)** |
+|---|---|---|
+| 6-class accuracy | 86.7% | **89.2%** |
+| Hazard vs clear road, ROC AUC | 0.962 | **0.972** |
+| Hazards caught at the app's threshold | 86.9% (at 0.78) | **91.3%** (at 0.73) |
+| Clear-road frames wrongly flagged | 10.1% | 10.2% |
+| Fallen-tree recall | 91% (11 test images) | **95.5% (220 test images)** |
 
-Per-class recall: clear road 81%, snow/ice 87%, animal 94%, fallen tree 91%
-(only 11 test images), pothole 97%, debris 88%. Full numbers are in
-`results/metrics.json` and `results/confusion.txt`. The main confusion is
-clear road vs snow. BDD's weather labels describe the sky, not the road
-surface, so some "snowy" frames show a clear road.
+v3 per-class recall: clear road 82%, snow/ice 89%, animal 92%, fallen tree
+96%, pothole 97%, debris 94%. The threshold is set so that about 10% of
+clear-road frames pass (`train.py --max-false-alarm`). Going stricter trades
+recall for fewer false alarms: 0.80 gives 8% false alarms and 89% recall
+(`results/metrics.json`, `results/confusion.txt`). Before splitting, 740
+near-identical images were removed (cosine > 0.97, e.g. the same photo in two
+Kaggle sets), so no copy sits in both train and validation. The main
+confusion is still clear road vs snow. BDD's weather labels describe the sky,
+not the road, so some "snowy" frames show a clear road.
 
-**End-to-end check.** A synthetic 60 s drive was built from images the model
-never saw: BDD validation-split frames with a slow zoom, simulated blur, and
-two fresh iNaturalist roadkill photos. `frame_picker.py` returned 4 frames.
-All 4 were real hazards (both roadkill segments and the snow segment), and
-none were clear road.
+**End-to-end check.** Two synthetic 60 s drives were built from images the
+model never saw: BDD validation-split frames with a slow zoom and simulated
+blur, fresh iNaturalist roadkill, and unused fallen-tree photos from the
+Kaggle test split. `frame_picker.py` found every hazard segment:
+
+| Drive | Hazards in the drive | v2 found | v3 found | Wrong picks (v3) |
+|---|---|---|---|---|
+| 1 | 2 roadkill, snow | all 3 | all 3 | 1 (night street as "snow", ranked last) |
+| 2 | 2 fallen trees, 2 roadkill, snow | 4 of 5 (missed a tree) | **all 5** | 1 (same night street, ranked last) |
 
 ### Known limits (be honest in the demo)
 
-- **Roadkill photos are close-ups.** iNaturalist photos are taken on foot, not
-  from a dashcam 50 m away. Far-away carcasses will score lower. A few
-  recorded drives past real roadkill would help most.
-- **Fallen trees: 53 images.** Wikimedia Commons and Openverse rate-limited
-  this network. Add a Kaggle or Roboflow set with `fetch_data.py --kaggle
-  owner/dataset:fallen_tree` once a Kaggle token is saved as a network secret.
+- **Night.** A dark city street can score as snow. It lands at the bottom of
+  the list, but it is there. More night clear-road footage would fix it.
+- **Debris** has the fewest images (about 340): boxes, bags and tyres from
+  RoadObstacle21.
+- **Roadkill from a distance.** The Kaggle animals-on-road set adds dashcam
+  views of animals near and far, but those animals are alive. Recording a few
+  drives past real roadkill would still help most.
 - Validation images come from the same sources as training. Real phone
   footage (windshield glare, mounts, night) will be harder. Field-test it.
 
-## Data (3,761 images)
+## Data (7,547 images; 6,807 after removing near-duplicates)
 
 | Source | Classes | Images | Licence |
 |---|---|---|---|
-| BDD100K weather (`dronefreak/BDD100K-Weather-Classification`) | clear road, snow | 2,089 | BDD100K licence, non-commercial |
+| BDD100K weather (`dronefreak/BDD100K-Weather-Classification`, Hugging Face) | clear road, snow | 2,089 | BDD100K licence, non-commercial |
+| Kaggle `saksham07gupta/road-obstacledebris-detection` (fallen_tree boxes) | fallen tree | 800 | CC BY 4.0 |
+| Kaggle `ahmedhamed11/animals-on-road-image-classification-dataset` | animal, clear road | 1,060 | MIT |
+| Kaggle `saadkhan0/road-conditionalert-dataset` | pothole, clear road | 750 | Apache 2.0 |
+| Kaggle `dalviashish/civic-issues-multimodal-dataset` | fallen tree, pothole | 600 | CC BY-SA 4.0 |
+| Kaggle `nanodass/saint-petersburg-road-scenes-dataset` (winter / spring dashcam) | snow, clear road | 574 | CC BY 4.0 |
 | iNaturalist, "Alive or Dead = Dead" observations | animal | 575 | CC0 / CC BY / CC BY-NC (per photo) |
 | RSCD road-surface set (`rezzzq/RSCD-1million`) | clear road, snow/ice, pothole | 516 | MIT |
 | SegmentMeIfYouCan RoadAnomaly21 / RoadObstacle21 | animal, debris, fallen tree | 483 | research use, see dataset licence |
 | Roboflow potholes (`keremberke/pothole-segmentation`) | pothole | 80 | CC BY 4.0 |
-| Wikimedia Commons | fallen tree | 18 | CC BY / CC BY-SA (per file) |
+| Wikimedia Commons | fallen tree | 20 | CC BY / CC BY-SA (per file) |
+
+Each Kaggle set was checked by eye before use, and some folders were left
+out: litter piles (not debris in the lane), and a "blocked road" folder that
+mixes trees, rockfall, barriers and signs. `KAGGLE_SETS` in `fetch_data.py`
+lists exactly which folders map to which class.
 
 `results/manifest.csv` lists every image with its source, licence and the
 photographer's attribution. Use it for credits. The BDD and CC BY-NC parts
@@ -70,11 +89,17 @@ Retrain without them before any commercial use.
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 python fetch_data.py --out DATA --per-class 500           # all sources
-python fetch_data.py --out DATA --per-class 1350 --only bdd potholes  # v2 adds more dashcam frames
-python train.py --data DATA --out runs/v2                 # ~20 min on 4 CPUs
-python export_coreml.py --head runs/v2/head.npz --out ../ios/Runner/HazardFrameScorer.mlpackage
-python frame_picker.py some_drive.mp4 --head runs/v2/head.npz --out picks/
+python fetch_data.py --out DATA --per-class 1350 --only bdd potholes  # more dashcam frames
+python fetch_data.py --out DATA --only kaggle              # needs a Kaggle API token (below)
+python train.py --data DATA --out runs/v3                 # ~30 min on 4 CPUs, embeddings cached
+python export_coreml.py --head runs/v3/head.npz --out ../ios/Runner/HazardFrameScorer.mlpackage
+python frame_picker.py some_drive.mp4 --head runs/v3/head.npz --out picks/
 ```
+
+**Kaggle token:** on kaggle.com go to Settings, then API, then Generate New Token.
+Save the token as a network secret for `www.kaggle.com` (Bearer) in the
+cloud environment, or pass it as `Authorization: Bearer …` when running
+locally. It never goes in this repo.
 
 After retraining, copy `hazard_threshold` from `metrics.json` into
 `FramePickerRules.hazardThreshold` in `lib/models/video_frames.dart`.

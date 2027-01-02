@@ -129,7 +129,7 @@ class FramePickerRules {
 
   /// Calibrated on validation so at most 10% of clear-road frames pass
   /// (ml/results/metrics.json, `hazard_threshold`). Update after retraining.
-  static const hazardThreshold = 0.78;
+  static const hazardThreshold = 0.73;
   static const fallbackPicks = 3;
 }
 

@@ -18,7 +18,7 @@ Sources (all reachable without an account):
                   (SegmentMeIfYouCan), keremberke/pothole-segmentation
     iNaturalist   observations annotated "Alive or Dead = Dead" (CC licences)
     Wikimedia     Commons categories, best effort (rate-limited)
-    Kaggle        optional, when a Kaggle token is configured (see --kaggle)
+    Kaggle        5 reviewed sets (KAGGLE_SETS), needs a Kaggle API token
 
 Usage:  python fetch_data.py --out DATA [--per-class 500]
 """
@@ -311,23 +311,94 @@ def commons(sink: Sink, n: int):
             print(f"commons {cls} ({cat}): {sink.count(cls, 'commons')}")
 
 
-def kaggle(sink: Sink, slugs: list[str], n: int):
-    """Optional: Kaggle datasets as owner/name:class. Needs a token configured
-    as a network secret for www.kaggle.com (the proxy adds it)."""
-    for spec in slugs:
-        slug, cls = spec.rsplit(":", 1)
-        url = f"https://www.kaggle.com/api/v1/datasets/download/{slug}"
-        try:
-            z = zipfile.ZipFile(io.BytesIO(get(url, timeout=600)))
-        except Exception as e:
-            print(f"  kaggle {slug}: {e}")
+# Kaggle datasets, reviewed by eye before use. Each rule maps images to a
+# class: ("dir", glob, class, cap) by folder, or ("yolo", class_id, class, cap)
+# for YOLO exports where the label file says what is in the image.
+KAGGLE_SETS = {
+    "ahmedhamed11/animals-on-road-image-classification-dataset": {
+        "license": "MIT",
+        "rules": [("dir", "**/animal_roads/*", "animal", 800),   # dashcam, near and far, night
+                  ("dir", "**/empty_roads/*", "clear_road", 800)],
+    },
+    "dalviashish/civic-issues-multimodal-dataset": {
+        "license": "CC BY-SA 4.0",
+        "rules": [("dir", "**/fallen_or_dangerous_tree/*", "fallen_tree", 300),
+                  ("dir", "**/pothole_and_road_damage/*", "pothole", 300)],
+        # garbage folder skipped: litter by the curb is not debris in the lane
+    },
+    "saksham07gupta/road-obstacledebris-detection": {
+        "license": "CC BY 4.0",
+        "rules": [("yolo", 2, "fallen_tree", 800)],  # 0 garbage, 1 road_block skipped
+    },
+    "saadkhan0/road-conditionalert-dataset": {
+        "license": "Apache 2.0",
+        "rules": [("dir", "**/Potholes/*", "pothole", 300),
+                  ("dir", "**/Clean road/*", "clear_road", 150),
+                  ("dir", "**/Smooth road/*", "clear_road", 150),
+                  ("dir", "**/traffic road/*", "clear_road", 150)],
+        # "blocked road" skipped: mixes trees, rockfall, barriers and signs
+    },
+    "nanodass/saint-petersburg-road-scenes-dataset": {
+        "license": "CC BY 4.0",
+        "rules": [("dir", "**/winter/images/*", "snow_ice", 400),
+                  ("dir", "**/spring/images/*", "clear_road", 400)],
+    },
+}
+IMG = (".jpg", ".jpeg", ".png", ".webp")
+
+
+def _stem(path: Path) -> str:
+    """Roboflow exports add rotated copies named <stem>_jpg.rf.<hash>.jpg;
+    keep one per original so copies can't leak into the validation split."""
+    return re.sub(r"(_jpe?g|_png)?\.rf\.[0-9a-f]+$", "", path.stem)
+
+
+def kaggle(sink: Sink, out: Path, refs: list[str] | None = None):
+    """Needs a Kaggle API token saved as a network secret for www.kaggle.com
+    (the proxy adds it to requests; nothing is stored in this repo)."""
+    cache = out.parent / (out.name + "_kaggle")
+    for ref, spec in KAGGLE_SETS.items():
+        if refs and ref not in refs:
             continue
-        names = [x for x in z.namelist() if x.lower().endswith((".jpg", ".jpeg", ".png"))]
-        random.shuffle(names)
-        for x in names[:n]:
-            sink.save(z.read(x), cls, slug.replace("/", "_") + "_" + x.rsplit("/", 1)[-1], "kaggle",
-                      "see Kaggle dataset page", f"Kaggle: {slug}", f"https://www.kaggle.com/datasets/{slug}")
-        print(f"kaggle {slug} -> {cls}: {sink.count(cls, 'kaggle')}")
+        folder = cache / ref.replace("/", "_")
+        if not folder.exists():
+            zpath = cache / (ref.replace("/", "_") + ".zip")
+            cache.mkdir(parents=True, exist_ok=True)
+            if not zpath.exists():
+                print(f"  downloading {ref}")
+                req = urllib.request.Request(f"https://www.kaggle.com/api/v1/datasets/download/{ref}",
+                                             headers={"User-Agent": UA})
+                with urllib.request.urlopen(req, timeout=1800) as r, zpath.open("wb") as f:
+                    while chunk := r.read(1 << 20):
+                        f.write(chunk)
+            with zipfile.ZipFile(zpath) as z:
+                z.extractall(folder)
+        for kind, what, cls, cap in spec["rules"]:
+            if kind == "dir":
+                files = [p for p in folder.glob(what) if p.suffix.lower() in IMG]
+            else:
+                files = []
+                for lab in folder.glob("**/labels/*.txt"):
+                    ids = {int(l.split()[0]) for l in lab.read_text().splitlines() if l.strip()}
+                    if what in ids:
+                        # Names hold extra dots (x_jpg.rf.<hash>.txt): swap the
+                        # extension by string, not with_suffix.
+                        base = str(lab).replace("/labels/", "/images/")[: -len(".txt")]
+                        files += [Path(base + e) for e in IMG if Path(base + e).exists()]
+            unique = {}
+            for p in sorted(files):
+                unique.setdefault(_stem(p), p)
+            pick = list(unique.values())
+            random.shuffle(pick)
+            saved = 0
+            for p in pick:
+                if saved >= cap:
+                    break
+                name = f"{ref.split('/')[1][:24]}_{p.parent.name[:16]}_{p.name}"
+                if sink.save(p.read_bytes(), cls, name, "kaggle", spec["license"],
+                             f"Kaggle: {ref}", f"https://www.kaggle.com/datasets/{ref}"):
+                    saved += 1
+            print(f"kaggle {ref} {what} -> {cls}: +{saved} ({len(files)} files, {len(unique)} unique)")
 
 
 def main():
@@ -335,7 +406,7 @@ def main():
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--per-class", type=int, default=500)
     ap.add_argument("--only", nargs="*", help="run only these sources")
-    ap.add_argument("--kaggle", nargs="*", default=[], help="owner/dataset:class ...")
+    ap.add_argument("--kaggle", nargs="*", default=None, help="limit to these Kaggle refs")
     a = ap.parse_args()
     sink = Sink(a.out)
     n = a.per_class
@@ -346,7 +417,7 @@ def main():
         "potholes": lambda: potholes(sink, n // 2),
         "inat": lambda: inaturalist(sink, n),
         "commons": lambda: commons(sink, n // 2),
-        "kaggle": lambda: kaggle(sink, a.kaggle, n),
+        "kaggle": lambda: kaggle(sink, a.out, a.kaggle),
     }
     for name, fn in steps.items():
         if a.only and name not in a.only:
