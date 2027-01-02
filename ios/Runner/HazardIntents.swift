@@ -127,7 +127,6 @@ struct ClearRoadsShortcuts: AppShortcutsProvider {
       phrases: [
         "Record the road with \(.applicationName)",
         "Record the road in \(.applicationName)",
-        "Record \(\.$hazard) with \(.applicationName)",
         "\(.applicationName) record video",
         "Start \(.applicationName) camera",
       ],
