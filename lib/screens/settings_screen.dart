@@ -31,15 +31,16 @@ class SettingsScreen extends StatelessWidget {
               children: [
                 const Text(
                   'No setup needed — these phrases work as soon as the app is installed. '
-                  'Siri asks what you saw, opens Clear Roads and saves a draft at your location.',
+                  'Siri asks what you saw, opens RoadResolve and saves a draft at your location.',
                 ),
                 const SizedBox(height: 12),
                 for (final phrase in const [
-                  'Hey Siri, report a hazard in Clear Roads',
-                  'Hey Siri, report a fallen tree in Clear Roads',
-                  'Hey Siri, report a dead animal with Clear Roads',
-                  'Hey Siri, report snow or ice in Clear Roads',
-                  'Hey Siri, show my Clear Roads drafts',
+                  'Hey Siri, report a hazard in RoadResolve',
+                  'Hey Siri, report a fallen tree in RoadResolve',
+                  'Hey Siri, report a dead animal with RoadResolve',
+                  'Hey Siri, report snow or ice in RoadResolve',
+                  'Hey Siri, record the road with RoadResolve',
+                  'Hey Siri, show my RoadResolve drafts',
                 ])
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
@@ -106,7 +107,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 const Text(
-                  'Clear Roads combines GPS speed with the iPhone motion sensor. '
+                  'RoadResolve combines GPS speed with the iPhone motion sensor. '
                   'Submitting unlocks after the car has been still for 45 seconds, '
                   'or as soon as you start walking — so a red light never unlocks it.',
                 ),
@@ -317,7 +318,7 @@ class SettingsScreen extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         Text(
-          'Clear Roads prototype. Classification, priority scoring, jurisdiction routing '
+          'RoadResolve prototype. Classification, priority scoring, jurisdiction routing '
           'and crew recommendations are deterministic simulations; reports are stored on '
           'this device and are not sent to any agency.\n\n'
           'Emergency? Call 911. Never handle your phone while driving.',

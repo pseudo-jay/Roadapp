@@ -41,7 +41,7 @@ enum HazardKind: String, AppEnum {
   }
 }
 
-/// "Hey Siri, report a fallen tree in Clear Roads"
+/// "Hey Siri, report a fallen tree in RoadResolve"
 /// Siri asks for the hazard type if it wasn't spoken, then opens the app,
 /// which captures GPS immediately and saves the report as a draft.
 @available(iOS 16.0, *)
@@ -87,7 +87,7 @@ struct ShowDraftsIntent: AppIntent {
   }
 }
 
-/// "Hey Siri, record the road with Clear Roads" – opens the camera and
+/// "Hey Siri, record the road with RoadResolve" – opens the camera and
 /// records one minute through the windshield, hands-free. The on-device
 /// model then picks the frames that show a hazard; the driver chooses which
 /// to send once parked.
@@ -95,7 +95,7 @@ struct ShowDraftsIntent: AppIntent {
 struct RecordRoadVideoIntent: AppIntent {
   static var title: LocalizedStringResource = "Record Road Video"
   static var description = IntentDescription(
-    "Records one minute of road video. Clear Roads finds the best frames of the hazard for you to send later.")
+    "Records one minute of road video. RoadResolve finds the best frames of the hazard for you to send later.")
   static var openAppWhenRun: Bool = true
 
   @Parameter(title: "Hazard")

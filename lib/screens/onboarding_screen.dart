@@ -17,12 +17,12 @@ class OnboardingScreen extends StatelessWidget {
       (
         Icons.mic_rounded,
         'Works with Siri',
-        '“Hey Siri, report a fallen tree in Clear Roads” saves a draft at your exact location.',
+        '“Hey Siri, report a fallen tree in RoadResolve” saves a draft at your exact location.',
       ),
       (
         Icons.lock_clock_rounded,
         'Submit when stopped',
-        'Clear Roads detects driving. Drafts unlock for review once you have safely stopped.',
+        'RoadResolve detects driving. Drafts unlock for review once you have safely stopped.',
       ),
     ];
     return Scaffold(
@@ -49,7 +49,7 @@ class OnboardingScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
                 const Text(
-                  'Clear Roads',
+                  'RoadResolve',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 36,

@@ -1,7 +1,7 @@
 # Road-hazard frame scorer
 
 The model behind **Record Road Video**. You say "Hey Siri, record the road with
-Clear Roads", the phone records one minute through the windshield, and this
+RoadResolve", the phone records one minute through the windshield, and this
 model scans the clip on the phone. It offers you the frames that best show a
 hazard, and once you're parked you choose which ones go with the report.
 

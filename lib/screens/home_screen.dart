@@ -349,7 +349,7 @@ class _SiriTip extends StatelessWidget {
                     ),
                     SizedBox(height: 2),
                     Text(
-                      '“Hey Siri, report a fallen tree in Clear Roads”',
+                      '“Hey Siri, report a fallen tree in RoadResolve”',
                       style: TextStyle(fontStyle: FontStyle.italic),
                     ),
                   ],
@@ -481,7 +481,7 @@ class DrivingHome extends StatelessWidget {
                       ),
                       const SizedBox(height: 18),
                       const Text(
-                        'or say “Hey Siri, report a hazard in Clear Roads”',
+                        'or say “Hey Siri, report a hazard in RoadResolve”',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: Colors.white70, fontSize: 15),
                       ),

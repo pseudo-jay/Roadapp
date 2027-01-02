@@ -1,6 +1,6 @@
-# Clear Roads
+# RoadResolve
 
-Clear Roads is a Flutter iOS app for reporting road hazards by voice while driving. It covers animal carcasses, fallen trees, and snow or ice, plus potholes, debris and "other". Reports are saved as **drafts** while you drive, and you can only **submit** them once the app detects you've stopped.
+RoadResolve is a Flutter iOS app for reporting road hazards by voice while driving. It covers animal carcasses, fallen trees, and snow or ice, plus potholes, debris and "other". Reports are saved as **drafts** while you drive, and you can only **submit** them once the app detects you've stopped.
 
 > Competition prototype. Triage, jurisdiction routing and crew recommendations are deterministic simulations, and reports stay on the device.
 
@@ -9,8 +9,8 @@ Clear Roads is a Flutter iOS app for reporting road hazards by voice while drivi
 | Flow | How |
 |---|---|
 | **Voice report** | You tap the mic and answer three short questions out loud: *What did you see? Is it blocking the road? Anything else?* You can say it all at once, e.g. "dead deer in the right lane", and the app skips the questions it already has answers to. |
-| **Siri Shortcut** | "Hey Siri, report a fallen tree in Clear Roads". If you don't name the hazard, Siri asks for it. The app then opens, records GPS straight away, saves a draft, and offers optional follow-up questions. |
-| **Record road video** | "Hey Siri, record the road with Clear Roads". The camera opens and records one minute hands-free, with no audio. An on-device model (MobileCLIP2-S0 + a hazard head trained on 7,547 open images from Hugging Face, Kaggle and iNaturalist, see [`ml/`](ml/README.md)) then finds the frames that best show a dead animal, fallen tree, snow, pothole or debris. Once you're parked, you tap the frames you want to send. The draft is pinned to where the best frame was shot. |
+| **Siri Shortcut** | "Hey Siri, report a fallen tree in RoadResolve". If you don't name the hazard, Siri asks for it. The app then opens, records GPS straight away, saves a draft, and offers optional follow-up questions. |
+| **Record road video** | "Hey Siri, record the road with RoadResolve". The camera opens and records one minute hands-free, with no audio. An on-device model (MobileCLIP2-S0 + a hazard head trained on 7,547 open images from Hugging Face, Kaggle and iNaturalist, see [`ml/`](ml/README.md)) then finds the frames that best show a dead animal, fallen tree, snow, pothole or debris. Once you're parked, you tap the frames you want to send. The draft is pinned to where the best frame was shot. |
 | **Driving mode** | When the app detects driving, the home screen switches to a dark, minimal layout. It has one large "Tap & speak" button and one-tap draft buttons for the three main hazards. |
 | **Submit gate** | Submitting, editing and adding photos are locked while you drive. They unlock once the car has been still for 45 s, or straight away when you start walking, so a red light doesn't unlock them. |
 | **Smart triage** | The app gives each report a priority score from 0 to 100 and explains every point. It also picks the jurisdiction (State DOT, County or Town, based on the road name), a recommended crew, equipment and a response target, and flags likely duplicates within 200 m. |
@@ -20,7 +20,7 @@ Clear Roads is a Flutter iOS app for reporting road hazards by voice while drivi
 - **Hazard ahead:** it turns red, makes a sound and briefly expands, then counts down the distance ("Dead deer ahead · 800 ft").
 - **Just passed:** it asks "Was it still there?" with Still there / Gone buttons.
 
-It returns to watching afterwards. iOS only lets an app start a Live Activity while it is open, so open Clear Roads once before you drive (or use the Siri shortcut); after that, alerts reach you with the phone locked or Maps in front. iOS hides an app's own activity from the Dynamic Island while that app is on screen, so switch to another app or lock the phone to see it. An alert fires only for hazards **ahead**: within about 45 s at your current speed (400 m to 2 km) and within ±35° of your heading. Each hazard is announced once per 30 min, and reports expire by type (deer 24 h, tree 48 h, snow 12 h). |
+It returns to watching afterwards. iOS only lets an app start a Live Activity while it is open, so open RoadResolve once before you drive (or use the Siri shortcut); after that, alerts reach you with the phone locked or Maps in front. iOS hides an app's own activity from the Dynamic Island while that app is on screen, so switch to another app or lock the phone to see it. An alert fires only for hazards **ahead**: within about 45 s at your current speed (400 m to 2 km) and within ±35° of your heading. Each hazard is announced once per 30 min, and reports expire by type (deer 24 h, tree 48 h, snow 12 h). |
 | **Crowd confirmation** | After you pass a hazard, the app asks "Was the fallen tree still there?" You answer yes or no by voice, or with the **Yes / Gone** buttons on the Live Activity (iOS 17+), without unlocking the phone. A "yes" keeps the report alive; two "gone" answers resolve it. |
 | **Dashboard** | Community map (OpenStreetMap), My Reports (Drafts / Submitted), a status timeline, and a "Simulate agency update" button that steps a report through Submitted → Under review → Acknowledged → Crew on the way → Resolved for demos. |
 
@@ -64,7 +64,7 @@ How Siri reaches Flutter: the App Intent runs `perform()` in the app process and
 
 ## Running
 
-Requires Xcode 15+, iOS 16.2+ (Live Activities; the Yes/Gone buttons need iOS 17) and Flutter 3.38+. Make sure Settings → Clear Roads → Live Activities is on.
+Requires Xcode 15+, iOS 16.2+ (Live Activities; the Yes/Gone buttons need iOS 17) and Flutter 3.38+. Make sure Settings → RoadResolve → Live Activities is on.
 
 ```bash
 flutter pub get
@@ -72,7 +72,7 @@ open ios/Runner.xcworkspace   # set your Signing Team on the Runner target
 flutter run                    # on a real iPhone
 ```
 
-- Siri phrases register automatically when the app is installed; you don't need to set anything up. You can also find them in the Shortcuts app under **Clear Roads**.
+- Siri phrases register automatically when the app is installed; you don't need to set anything up. You can also find them in the Shortcuts app under **RoadResolve**.
 - Motion activity and Siri need a **physical device**. On the simulator the app falls back to GPS speed only, and you can simulate a drive with *Features → Location → Freeway Drive*.
 - To show hazard alerts without a car, go to **Settings → Hazard-ahead alerts → Demo drive**. It simulates a 40-second drive north past the sample fallen tree and dead deer.
 - For demos without a car, go to **Settings → Driving detection → Demo override** and choose *Driving* or *Stopped*.

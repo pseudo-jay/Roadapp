@@ -16,7 +16,7 @@ import '../services/report_store.dart';
 import '../services/road_video_service.dart';
 import '../services/voice_service.dart';
 
-/// "Hey Siri, record the road in Clear Roads": records one minute of video
+/// "Hey Siri, record the road in RoadResolve": records one minute of video
 /// through the windshield with no taps needed, then saves it as a draft.
 /// The on-device model picks the best hazard frames afterwards; the driver
 /// chooses which to send once parked.
@@ -100,7 +100,7 @@ class _RoadVideoScreenState extends State<RoadVideoScreen> {
       setState(() {
         _phase = _Phase.failed;
         _error = e is CameraException && e.code.contains('Access')
-            ? 'Camera access is off. Turn it on in Settings › Clear Roads.'
+            ? 'Camera access is off. Turn it on in Settings › RoadResolve.'
             : 'Could not start the camera.';
       });
       unawaited(voice.speak('Sorry, I could not start the camera.'));

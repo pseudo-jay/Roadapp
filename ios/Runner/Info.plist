@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Clear Roads</string>
+	<string>RoadResolve</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>clear_roads</string>
+	<string>RoadResolve</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -25,13 +25,13 @@
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Clear Roads listens when you report a hazard by voice so you can keep your eyes on the road.</string>
+	<string>RoadResolve listens when you report a hazard by voice so you can keep your eyes on the road.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Your spoken hazard description is converted to text to create the report draft.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Your location tags where the hazard is and helps detect when you are driving.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Location lets Clear Roads tag hazards reported through Siri and know when you've stopped driving so you can submit drafts.</string>
+	<string>Location lets RoadResolve tag hazards reported through Siri and know when you've stopped driving so you can submit drafts.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Motion activity detects when you are driving, so reports can only be submitted once you have safely stopped.</string>
 	<key>NSCameraUsageDescription</key>

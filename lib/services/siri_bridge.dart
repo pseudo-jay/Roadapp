@@ -34,7 +34,7 @@ class SiriRequest {
   final DateTime createdAt;
 }
 
-/// Receives "Hey Siri, report a fallen tree in Clear Roads" requests from
+/// Receives "Hey Siri, report a fallen tree in RoadResolve" requests from
 /// the App Intents defined in ios/Runner/HazardIntents.swift.
 class SiriBridge {
   SiriBridge() {

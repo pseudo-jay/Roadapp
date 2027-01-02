@@ -66,7 +66,7 @@ struct HazardLiveActivity: Widget {
             AnswerButtons(reportId: state.reportId, tint: questionBlue)
           } else {
             VStack(alignment: .leading, spacing: 6) {
-              Text(context.isStale && state.isWatching ? "Paused · open Clear Roads" : state.detail)
+              Text(context.isStale && state.isWatching ? "Paused · open RoadResolve" : state.detail)
                 .font(.subheadline)
                 .foregroundStyle(.white.opacity(0.8))
                 .lineLimit(1)
@@ -132,7 +132,7 @@ private struct LockScreenView: View {
           Text(state.title)
             .font(state.isWatching ? .subheadline.weight(.bold) : .headline.weight(.heavy))
             .lineLimit(2)
-          Text(isStale && state.isWatching ? "Paused · open Clear Roads" : state.detail)
+          Text(isStale && state.isWatching ? "Paused · open RoadResolve" : state.detail)
             .font(.subheadline)
             .opacity(0.85)
             .lineLimit(1)

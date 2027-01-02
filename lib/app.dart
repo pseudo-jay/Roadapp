@@ -30,7 +30,7 @@ class ClearRoadsApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsStore>();
     return MaterialApp(
-      title: 'Clear Roads',
+      title: 'RoadResolve',
       debugShowCheckedModeBanner: false,
       navigatorKey: navigatorKey,
       theme: buildTheme(Brightness.light),
@@ -63,7 +63,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   StreamSubscription<SiriRequest>? _siriSub;
 
   static const _titles = [
-    'Clear Roads',
+    'RoadResolve',
     'Community map',
     '',
     'My reports',

@@ -69,7 +69,7 @@ def main():
     mlmodel.short_description = (
         "Scores a dashcam frame for road hazards: " + ", ".join(classes)
     )
-    mlmodel.author = "Clear Roads team"
+    mlmodel.author = "RoadResolve team"
     mlmodel.license = "Model weights: MobileCLIP2 (Apple, see LICENSE); head trained on credited datasets"
     mlmodel.user_defined_metadata["classes"] = json.dumps(classes)
     if "threshold" in h:

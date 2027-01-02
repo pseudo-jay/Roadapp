@@ -1,5 +1,5 @@
 name: clear_roads
-description: "Clear Roads: hands-free road hazard reporting for iOS (voice, Siri, driving-aware submission)."
+description: "RoadResolve: hands-free road hazard reporting for iOS (voice, Siri, driving-aware submission)."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev

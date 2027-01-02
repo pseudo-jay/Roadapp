@@ -148,13 +148,13 @@ class ReportStore extends ChangeNotifier {
             'Auto-triaged · Priority ${triage.score}/100 (${triage.level.label})',
         detail: triage.headline,
         at: now,
-        actor: 'Clear Roads',
+        actor: 'RoadResolve',
       ),
       TimelineEvent(
         title: 'Routed to ${triage.jurisdiction}',
         detail: '${triage.roadClass.label} · Recommended: ${triage.crew}',
         at: now,
-        actor: 'Clear Roads',
+        actor: 'RoadResolve',
       ),
       if (dup != null)
         TimelineEvent(
@@ -162,7 +162,7 @@ class ReportStore extends ChangeNotifier {
           detail:
               'Same hazard reported near ${dup.placeLabel} — merged as a confirmation.',
           at: now,
-          actor: 'Clear Roads',
+          actor: 'RoadResolve',
         ),
     ]);
     notifyListeners();
@@ -228,7 +228,7 @@ class ReportStore extends ChangeNotifier {
             title: 'Resolved',
             detail: 'Cleared, per passing drivers',
             at: now,
-            actor: 'Clear Roads',
+            actor: 'RoadResolve',
           ),
         );
       }
