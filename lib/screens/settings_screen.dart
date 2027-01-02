@@ -30,52 +30,35 @@ class SettingsScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'No setup needed — these phrases work as soon as the app is installed. '
-                  'Siri asks what you saw, opens RoadResolve and saves a draft at your location.',
+                  'No setup needed — these phrases work as soon as the app is installed.',
                 ),
-                const SizedBox(height: 12),
-                for (final phrase in const [
-                  'Hey Siri, report a hazard in RoadResolve',
-                  'Hey Siri, report a fallen tree in RoadResolve',
-                  'Hey Siri, report a dead animal with RoadResolve',
-                  'Hey Siri, report snow or ice in RoadResolve',
-                  'Hey Siri, record the road with RoadResolve',
-                  'Hey Siri, show my RoadResolve drafts',
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF7C3AED).withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.mic_rounded,
-                            size: 18,
-                            color: Color(0xFF7C3AED),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              '“$phrase”',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                const SizedBox(height: 14),
+                const _PhraseGroup(
+                  icon: Icons.mic_rounded,
+                  title: 'Report by voice',
+                  subtitle: 'Siri asks what you saw, opens RoadResolve and saves a draft at your location.',
+                  phrases: [
+                    'Hey Siri, report a hazard in RoadResolve',
+                    'Hey Siri, report a fallen tree in RoadResolve',
+                    'Hey Siri, report a dead animal with RoadResolve',
+                    'Hey Siri, report snow or ice in RoadResolve',
+                    'Hey Siri, show my RoadResolve drafts',
+                  ],
+                ),
+                const SizedBox(height: 10),
+                const _PhraseGroup(
+                  icon: Icons.videocam_rounded,
+                  title: 'Dashcam',
+                  subtitle:
+                      'Records one minute through the windshield, hands-free and without audio. '
+                      'The app then picks the frames that show the hazard; choose which to send once parked.',
+                  phrases: [
+                    'Hey Siri, start dashcam in RoadResolve',
+                    'Hey Siri, record the road with RoadResolve',
+                  ],
+                ),
                 Text(
-                  'Tip: add “Report Hazard” to your Action button or CarPlay Siri suggestions '
+                  'Tip: add “Report Hazard” or “Dashcam” to your Action button or CarPlay Siri suggestions '
                   'from the Shortcuts app.',
                   style: theme.textTheme.bodySmall?.copyWith(color: muted),
                 ),
@@ -325,6 +308,76 @@ class SettingsScreen extends StatelessWidget {
           textAlign: TextAlign.center,
           style: theme.textTheme.bodySmall?.copyWith(color: muted),
         ),
+      ],
+    );
+  }
+}
+
+class _PhraseGroup extends StatelessWidget {
+  const _PhraseGroup({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.phrases,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final List<String> phrases;
+
+  static const _accent = Color(0xFF7C3AED);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 20, color: _accent),
+            const SizedBox(width: 6),
+            Text(
+              title,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          subtitle,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 8),
+        for (final phrase in phrases)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: _accent.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  Icon(icon, size: 18, color: _accent),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '“$phrase”',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
       ],
     );
   }

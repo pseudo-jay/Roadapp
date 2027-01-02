@@ -93,7 +93,7 @@ struct ShowDraftsIntent: AppIntent {
 /// to send once parked.
 @available(iOS 16.0, *)
 struct RecordRoadVideoIntent: AppIntent {
-  static var title: LocalizedStringResource = "Record Road Video"
+  static var title: LocalizedStringResource = "Start Dashcam"
   static var description = IntentDescription(
     "Records one minute of road video. RoadResolve finds the best frames of the hazard for you to send later.")
   static var openAppWhenRun: Bool = true
@@ -104,7 +104,7 @@ struct RecordRoadVideoIntent: AppIntent {
   @MainActor
   func perform() async throws -> some IntentResult & ProvidesDialog {
     SiriDraftInbox.shared.enqueue(hazard: hazard?.rawValue, details: nil, action: "recordVideo")
-    return .result(dialog: IntentDialog("Recording the road for one minute."))
+    return .result(dialog: IntentDialog("Dashcam on. Recording the road for one minute."))
   }
 }
 
@@ -125,12 +125,15 @@ struct ClearRoadsShortcuts: AppShortcutsProvider {
     AppShortcut(
       intent: RecordRoadVideoIntent(),
       phrases: [
+        "Start dashcam in \(.applicationName)",
+        "Start \(.applicationName) dashcam",
+        "Turn on dashcam in \(.applicationName)",
         "Record the road with \(.applicationName)",
         "Record the road in \(.applicationName)",
         "\(.applicationName) record video",
         "Start \(.applicationName) camera",
       ],
-      shortTitle: "Record Road",
+      shortTitle: "Dashcam",
       systemImageName: "video.fill")
     AppShortcut(
       intent: ShowDraftsIntent(),

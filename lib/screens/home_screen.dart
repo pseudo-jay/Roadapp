@@ -10,6 +10,7 @@ import '../services/voice_service.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'report_detail_screen.dart';
+import 'road_video_screen.dart';
 import 'voice_report_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -193,6 +194,20 @@ class _Hero extends StatelessWidget {
           const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.white.withValues(alpha: 0.2),
+                foregroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(54),
+              ),
+              onPressed: () => RoadVideoScreen.open(context),
+              icon: const Icon(Icons.videocam_rounded, size: 24),
+              label: const Text('Start dashcam · 1 min'),
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
                 foregroundColor: Colors.white,
@@ -352,6 +367,10 @@ class _SiriTip extends StatelessWidget {
                       '“Hey Siri, report a fallen tree in RoadResolve”',
                       style: TextStyle(fontStyle: FontStyle.italic),
                     ),
+                    Text(
+                      '“Hey Siri, start dashcam in RoadResolve”',
+                      style: TextStyle(fontStyle: FontStyle.italic),
+                    ),
                   ],
                 ),
               ),
@@ -482,6 +501,34 @@ class DrivingHome extends StatelessWidget {
                       const SizedBox(height: 18),
                       const Text(
                         'or say “Hey Siri, report a hazard in RoadResolve”',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.white70, fontSize: 15),
+                      ),
+                      const SizedBox(height: 20),
+                      Semantics(
+                        button: true,
+                        label: 'Start dashcam, records one minute',
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              foregroundColor: Colors.black,
+                              minimumSize: const Size.fromHeight(68),
+                              textStyle: const TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            onPressed: () => RoadVideoScreen.open(context),
+                            icon: const Icon(Icons.videocam_rounded, size: 30),
+                            label: const Text('Dashcam · 1 min'),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'or say “Hey Siri, start dashcam in RoadResolve”',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: Colors.white70, fontSize: 15),
                       ),
